@@ -1,14 +1,18 @@
 // ⚡ TheKing Burger — Service Worker v4.0 (Reino & Castillos)
 // Verix Fix: activate + clients.claim() para habilitar beforeinstallprompt
 
-const CACHE_NAME = 'theking-v4-reino';
+const CACHE_NAME = 'theking-v7-dronking';
 const OFFLINE_URLS = [
   './',
   './index.html',
+  './reino.html',
+  './dronking.html',
   './manifest.json',
   './css/style.css',
   './js/app.js',
   './js/products.js',
+  './js/king-map-engine.js',
+  './js/dronking.js'
 ];
 
 // INSTALL: Pre-cachear recursos esenciales

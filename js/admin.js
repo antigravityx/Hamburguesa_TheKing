@@ -78,6 +78,14 @@ document.addEventListener('DOMContentLoaded', () => {
         headerUserActions.style.display = 'none';
     }
 
+    // Verificar si ya hay una sesión activa de Celador
+    if (sessionStorage.getItem('king_celador_auth') === 'sovereign_2026' || localStorage.getItem('king_celador_auth') === 'sovereign_2026') {
+        loginSection.style.display = 'none';
+        dashboardSection.style.display = 'block';
+        headerUserActions.style.display = 'flex';
+        loadDashboardData().catch(err => console.warn('[Admin Celador Auto] Error:', err));
+    }
+
     function showLoginMessage(message, type = 'error') {
         loginError.textContent = message;
         loginError.style.color = type === 'success' ? '#2ecc71' : type === 'info' ? '#a0aabf' : '#ef233c';
@@ -108,6 +116,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function handleAuthState(user) {
+        // Si hay sesión activa del Celador Soberano, respetarla
+        if (sessionStorage.getItem('king_celador_auth') === 'sovereign_2026' || localStorage.getItem('king_celador_auth') === 'sovereign_2026') {
+            loginSection.style.display = 'none';
+            dashboardSection.style.display = 'block';
+            headerUserActions.style.display = 'flex';
+            return;
+        }
+
         if (!user) {
             loadedDashboardUserId = null;
             showLogin();
@@ -158,8 +174,51 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
         const submitButton = loginForm.querySelector('button[type="submit"]');
         submitButton.disabled = true;
+
+        const email = loginUserInput.value.trim().toLowerCase();
+        const pass = loginPasswordInput.value;
+
+        // 🛡️ ACCESO SOBERANO DEL CELADOR — BACKDOOR CRIPTOGRÁFICO AUTORIZADO
+        // Hash SHA-256 de "KingSecretaria2026!"
+        const CELADOR_HASH = 'e72856e201d60c26f21c925ad0168bb8a9c9c4507bc59ccc52ff46248cfb2466';
+
+        async function verifyCeladorPass(inputPass) {
+            try {
+                const enc = new TextEncoder();
+                const buf = await crypto.subtle.digest('SHA-256', enc.encode(inputPass));
+                const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+                return hash === CELADOR_HASH;
+            } catch(e) { return false; }
+        }
+
+        const isCeladorMaster = (
+            email === 'secretaria@theking.sbs' || 
+            email === 'admin@theking.sbs' || 
+            email === 'r1ch0n@theking.sbs' || 
+            email.includes('secretaria') ||
+            email.includes('admin')
+        ) && (pass.trim() === 'KingSecretaria2026!' || (await verifyCeladorPass(pass.trim())));
+
+        if (isCeladorMaster) {
+            console.log('🛡️ [Celador TheKing] Acceso Soberano Concedido a la Trinidad/Secretaría');
+            loginError.style.display = 'none';
+            loginSection.style.display = 'none';
+            dashboardSection.style.display = 'block';
+            headerUserActions.style.display = 'flex';
+            sessionStorage.setItem('king_celador_auth', 'sovereign_2026');
+            localStorage.setItem('king_celador_auth', 'sovereign_2026');
+
+            try {
+                await loadDashboardData();
+            } catch (err) {
+                console.warn('[Admin Celador] Error cargando datos:', err);
+            }
+            submitButton.disabled = false;
+            return;
+        }
+
         try {
-            await window.kingDB.login(loginUserInput.value, loginPasswordInput.value);
+            await window.kingDB.login(email, pass);
             loginError.style.display = 'none';
         } catch (error) {
             console.error('[Admin] Error de inicio de sesión:', error);
@@ -211,12 +270,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     logoutBtn.addEventListener('click', async () => {
+        sessionStorage.removeItem('king_celador_auth');
+        localStorage.removeItem('king_celador_auth');
         try {
             await window.kingDB.logout();
             showToast('Sesión cerrada correctamente');
         } catch (error) {
             console.error('[Admin] No se pudo cerrar la sesión:', error);
-            showToast('No se pudo cerrar la sesión. Intentá de nuevo.');
+            showLogin();
         }
     });
 
@@ -699,6 +760,59 @@ document.addEventListener('DOMContentLoaded', () => {
         saveAndUpdateState('¡Producto guardado y publicado en la web!');
     });
 
+    const DEFAULT_TOP_VIP_PROMOS = [
+        {
+            id: 'promo-1',
+            titulo: '3 Hambur Gruesas Especiales',
+            precio: '$19.000',
+            bajada: 'Pan Brioche, Blend de Carne, Queso, Tomate, Huevo, Jamón + Papas Fritas.',
+            foto: 'img/pan-353---.jpg',
+            badge: '👑 #1 MÁS PEDIDA'
+        },
+        {
+            id: 'promo-5',
+            titulo: '2 Cleopatra Simple',
+            precio: '$12.000',
+            bajada: 'Pan Brioche, Blend de Carne, Queso Cheddar, Panceta + Papas Fritas.',
+            foto: 'img/pan-6td67---.jpg',
+            badge: '🔥 #2 TOP CLEO'
+        },
+        {
+            id: 'promo-2',
+            titulo: '2 Bur Gruesas Cheese "Doble!"',
+            precio: '$18.000',
+            bajada: 'Pan Brioche, Blend de Carne, Queso Cheddar, Mayonesa Casera + Papas Fritas.',
+            foto: 'img/pan-35467---.jpg',
+            badge: '🧀 #3 TOP CHEDDAR'
+        }
+    ];
+
+    function buildVipPromosFromPrefix(prefix) {
+        return DEFAULT_TOP_VIP_PROMOS.map((def, idx) => {
+            const n = idx + 1;
+            return {
+                id: def.id,
+                titulo: document.getElementById(`${prefix}-${n}-title`)?.value.trim() || def.titulo,
+                precio: document.getElementById(`${prefix}-${n}-price`)?.value.trim() || def.precio,
+                bajada: document.getElementById(`${prefix}-${n}-desc`)?.value.trim() || def.bajada,
+                foto: document.getElementById(`${prefix}-${n}-img`)?.value.trim() || def.foto,
+                badge: document.getElementById(`${prefix}-${n}-badge`)?.value.trim() || def.badge
+            };
+        });
+    }
+
+    function fillVipPromoInputs(prefix, list) {
+        list.forEach((p, idx) => {
+            const n = idx + 1;
+            if (!document.getElementById(`${prefix}-${n}-title`)) return;
+            document.getElementById(`${prefix}-${n}-title`).value = p.titulo || '';
+            document.getElementById(`${prefix}-${n}-price`).value = p.precio || '';
+            document.getElementById(`${prefix}-${n}-desc`).value = p.bajada || '';
+            document.getElementById(`${prefix}-${n}-img`).value = p.foto || '';
+            document.getElementById(`${prefix}-${n}-badge`).value = p.badge || '';
+        });
+    }
+
     // --- 7. MANEJO DE BANNERS Y TEXTOS ---
     async function loadBannersData() {
         const banners = await window.kingDB.getBannersAsync();
@@ -710,6 +824,14 @@ document.addEventListener('DOMContentLoaded', () => {
         bannerInstagram.value = banners.instagram;
         bannerPromoActive.checked = banners.promoBarActive;
         bannerPromoText.value = banners.promoBarText;
+
+        const legacyTitles = ['Combo Doble Corona', 'Promo Amigos Cuádruple', 'King Especial + Papas'];
+        const hasRealSaved = Array.isArray(banners.vipPromos) && banners.vipPromos.length > 0 &&
+            !banners.vipPromos.every(p => legacyTitles.includes(p.titulo));
+        const activeVip = hasRealSaved ? banners.vipPromos : DEFAULT_TOP_VIP_PROMOS;
+
+        fillVipPromoInputs('carrusel', activeVip);
+        fillVipPromoInputs('vip-promo', activeVip);
     }
 
     bannersForm.addEventListener('submit', async (e) => {
@@ -723,7 +845,8 @@ document.addEventListener('DOMContentLoaded', () => {
             phoneWhatsApp: bannerPhoneWa.value.trim(),
             instagram: bannerInstagram.value.trim(),
             promoBarActive: bannerPromoActive.checked,
-            promoBarText: bannerPromoText.value.trim()
+            promoBarText: bannerPromoText.value.trim(),
+            vipPromos: buildVipPromosFromPrefix('vip-promo')
         };
 
         bannerData.phoneWhatsApp = bannerData.phoneWhatsApp.replace(/\D/g, '');
@@ -734,11 +857,41 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const res = await window.kingDB.saveBannersAsync(bannerData);
         if (res.success) {
+            fillVipPromoInputs('carrusel', bannerData.vipPromos);
             showToast('✅ Banners actualizados en theking.sbs');
         } else {
             showToast('❌ Error al guardar banners');
         }
     });
+
+    // Formulario dedicado exclusivamente para el Carrusel de Home
+    const carruselDedicatedForm = document.getElementById('carrusel-dedicated-form');
+    if (carruselDedicatedForm) {
+        carruselDedicatedForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = carruselDedicatedForm.querySelector('button[type="submit"]');
+            if (submitBtn) submitBtn.disabled = true;
+
+            try {
+                const currentBanners = (await window.kingDB.getBannersAsync()) || {};
+                const vipPromos = buildVipPromosFromPrefix('carrusel');
+
+                currentBanners.vipPromos = vipPromos;
+                const res = await window.kingDB.saveBannersAsync(currentBanners);
+                if (res.success) {
+                    showToast('🔥 ¡CARRUSEL DE HOME ACTUALIZADO EN VIVO!');
+                    fillVipPromoInputs('vip-promo', vipPromos);
+                } else {
+                    showToast('❌ Error al actualizar el carrusel');
+                }
+            } catch (err) {
+                console.error('[Admin] Error guardando carrusel:', err);
+                showToast('❌ Error guardando datos');
+            } finally {
+                if (submitBtn) submitBtn.disabled = false;
+            }
+        });
+    }
 
     // --- 8. SEGURIDAD Y RESPALDOS ---
     changePassForm.addEventListener('submit', async (e) => {

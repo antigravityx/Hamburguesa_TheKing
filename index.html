@@ -100,7 +100,7 @@
             </div>
             <!-- Dropdown del menú -->
             <div class="app-menu-dropdown glassmorphism" id="app-menu-dropdown">
-                <div class="app-menu-item" id="menu-auth-btn" style="border-left: 3px solid var(--accent-color); font-weight: 700; color: #fff;">
+                <div class="app-menu-item" id="menu-auth-btn" onclick="directOpenKingAuth()" style="border-left: 3px solid var(--accent-color); font-weight: 700; color: #fff; cursor: pointer;">
                     <i class="ri-user-star-fill" style="color: var(--accent-color);"></i> <span id="menu-auth-label">👑 Mi Cuenta / Registrarme</span>
                 </div>
                 <a href="reino.html" class="app-menu-item" id="menu-reino-mapa-btn" style="border-left: 3px solid #ffd700; color: #ffd700; font-weight: 700; text-decoration: none; display: flex; align-items: center; gap: 8px;">
@@ -128,6 +128,14 @@
                     style="text-decoration: none; color: inherit; border-left: 3px solid var(--accent-color);">
                     <i class="ri-stack-fill" style="color: var(--accent-color);"></i> 🍔 Burger Stacker (Nuevo Juego)
                 </a>
+                <a href="burgerkart.html" class="app-menu-item" id="menu-burgerkart-btn"
+                    style="text-decoration: none; color: #ffd700; border-left: 3px solid #ff6b00; font-weight: 700;">
+                    <i class="ri-roadster-fill" style="color: #ff6b00;"></i> 🏎️ Burger Kart (Carreras)
+                </a>
+                <a href="dronking.html" class="app-menu-item" id="menu-dronking-btn"
+                    style="text-decoration: none; color: #7dd3fc; border-left: 3px solid #38bdf8; font-weight: 700;">
+                    <i class="ri-flight-takeoff-fill" style="color: #38bdf8;"></i> 🛸 Dron King 3D (Corrientes)
+                </a>
             </div>
         </div>
 
@@ -140,7 +148,147 @@
                 <span style="font-size: 1.05rem; filter: drop-shadow(0 0 5px #ffd700); line-height: 1;">🏰</span>
                 <span class="header-reino-text">Reino</span>
             </a>
-            <div class="user-profile" id="user-profile-btn" style="cursor: pointer; display: flex; align-items: center; gap: 6px; color: #fff; background: rgba(255, 183, 3, 0.12); border: 1px solid rgba(255, 183, 3, 0.35); padding: 5px 11px; border-radius: 20px; transition: all 0.2s;" title="Mi Cuenta / Registrarme">
+    <script>
+        // 🎮 Alternar colapso de Zona Gamer The King
+        function toggleArcadeZone() {
+            const grid = document.getElementById('arcade-collapsible-grid');
+            const arrow = document.getElementById('arcade-toggle-arrow');
+            if (!grid) return;
+            const isHidden = grid.style.display === 'none' || grid.style.display === '';
+            grid.style.display = isHidden ? 'grid' : 'none';
+            if (arrow) arrow.textContent = isHidden ? '▲' : '▼';
+        }
+        window.toggleArcadeZone = toggleArcadeZone;
+
+        // 🌟 Renderizador del Carrusel de Promos Especiales VIP (Top 3 Historial Real)
+        function renderVipPromos(promosList) {
+            const container = document.getElementById('vip-promos-carousel');
+            if (!container) return;
+
+            const defaultPromos = [
+                {
+                    id: "promo-1",
+                    titulo: "3 Hambur Gruesas Especiales",
+                    bajada: "Pan Brioche, Blend de Carne, Queso, Tomate, Huevo, Jamón + Papas Fritas.",
+                    precio: "$19.000",
+                    foto: "img/pan-353---.jpg",
+                    badge: "👑 #1 MÁS PEDIDA"
+                },
+                {
+                    id: "promo-5",
+                    titulo: "2 Cleopatra Simple",
+                    bajada: "Pan Brioche, Blend de Carne, Queso Cheddar, Panceta + Papas Fritas.",
+                    precio: "$12.000",
+                    foto: "img/pan-6td67---.jpg",
+                    badge: "🔥 #2 TOP CLEO"
+                },
+                {
+                    id: "promo-2",
+                    titulo: '2 Bur Gruesas Cheese "Doble!"',
+                    bajada: "Pan Brioche, Blend de Carne, Queso Cheddar, Mayonesa Casera + Papas Fritas.",
+                    precio: "$18.000",
+                    foto: "img/pan-35467---.jpg",
+                    badge: "🧀 #3 TOP CHEDDAR"
+                }
+            ];
+
+            const legacyTitles = ['Combo Doble Corona', 'Promo Amigos Cuádruple', 'King Especial + Papas'];
+            const isLegacyPlaceholder = Array.isArray(promosList) && promosList.length > 0 &&
+                promosList.every(p => legacyTitles.includes(p.titulo));
+
+            const list = (promosList && Array.isArray(promosList) && promosList.length > 0 && !isLegacyPlaceholder)
+                ? promosList
+                : defaultPromos;
+
+            container.innerHTML = '';
+            list.forEach((item, idx) => {
+                const card = document.createElement('div');
+                card.style.cssText = 'flex: 0 0 280px; scroll-snap-align: start; background: rgba(20, 22, 35, 0.95); border: 1px solid rgba(255, 183, 3, 0.35); border-radius: 16px; overflow: hidden; box-shadow: 0 8px 25px rgba(0,0,0,0.6); position: relative; display: flex; flex-direction: column;';
+
+                if (item.badge) {
+                    const badgeEl = document.createElement('span');
+                    badgeEl.style.cssText = 'position: absolute; top: 10px; left: 10px; background: linear-gradient(135deg, #ef233c, #d90429); color: #fff; font-size: 0.7rem; font-weight: 900; padding: 4px 10px; border-radius: 20px; z-index: 2; box-shadow: 0 2px 8px rgba(0,0,0,0.5);';
+                    badgeEl.textContent = item.badge;
+                    card.appendChild(badgeEl);
+                }
+
+                const imgWrap = document.createElement('div');
+                imgWrap.style.cssText = 'height: 140px; width: 100%; position: relative; overflow: hidden; background: #0c101d;';
+                const img = document.createElement('img');
+                img.src = item.foto || 'img/pan-353---.jpg';
+                img.alt = item.titulo || 'Promo The King';
+                img.style.cssText = 'width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s;';
+                img.onerror = function () { this.src = 'img/pan-353---.jpg'; };
+                const grad = document.createElement('div');
+                grad.style.cssText = 'position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, rgba(20,22,35,0.95) 100%);';
+                imgWrap.append(img, grad);
+
+                const body = document.createElement('div');
+                body.style.cssText = 'padding: 0.9rem; display: flex; flex-direction: column; flex-grow: 1; justify-content: space-between;';
+
+                const textWrap = document.createElement('div');
+                const h4 = document.createElement('h4');
+                h4.style.cssText = 'margin: 0 0 4px 0; font-size: 1rem; font-weight: 800; color: #fff;';
+                h4.textContent = item.titulo || '';
+                const pDesc = document.createElement('p');
+                pDesc.style.cssText = 'margin: 0 0 8px 0; font-size: 0.78rem; color: #94a3b8; line-height: 1.3;';
+                pDesc.textContent = item.bajada || '';
+                textWrap.append(h4, pDesc);
+
+                const footer = document.createElement('div');
+                footer.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);';
+                const priceSpan = document.createElement('span');
+                priceSpan.style.cssText = 'font-size: 1.1rem; font-weight: 900; color: var(--accent-color);';
+                priceSpan.textContent = item.precio || '';
+
+                const orderBtn = document.createElement('button');
+                orderBtn.type = 'button';
+                orderBtn.style.cssText = 'background: linear-gradient(135deg, var(--accent-color), #fb8500); color: #000; border: none; font-weight: 800; font-size: 0.75rem; padding: 6px 14px; border-radius: 20px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-family: inherit;';
+                orderBtn.textContent = '🛒 Pedir';
+                orderBtn.addEventListener('click', () => {
+                    const numPrice = parseInt(String(item.precio || '0').replace(/\D/g, ''), 10) || 12000;
+                    if (typeof window.TheKingAddToCart === 'function') {
+                        window.TheKingAddToCart({
+                            id: item.id || `vip-promo-${idx + 1}`,
+                            name: item.titulo || 'Promo VIP',
+                            price: numPrice,
+                            quantity: 1
+                        });
+                        if (typeof window.TheKingOpenCart === 'function') window.TheKingOpenCart();
+                    } else {
+                        window.location.hash = 'menu';
+                    }
+                });
+
+                footer.append(priceSpan, orderBtn);
+                body.append(textWrap, footer);
+                card.append(imgWrap, body);
+                container.appendChild(card);
+            });
+        }
+        window.renderVipPromos = renderVipPromos;
+
+        // Cargar promos al arrancar
+        window.addEventListener('DOMContentLoaded', () => {
+            try {
+                const stored = localStorage.getItem('king_vip_promos_cache');
+                if (stored) renderVipPromos(JSON.parse(stored));
+                else renderVipPromos();
+            } catch(e) { renderVipPromos(); }
+        });
+    </script>
+    <script>
+        // Fallback global de emergencia para apertura directa de modal auth
+        function directOpenKingAuth() {
+            if (window.KingAuth && typeof window.KingAuth.openAuthModal === 'function') {
+                window.KingAuth.openAuthModal('whatsapp');
+                return;
+            }
+            const modal = document.getElementById('king-auth-modal');
+            if (modal) modal.style.display = 'flex';
+        }
+    </script>
+    <div class="user-profile" id="user-profile-btn" onclick="directOpenKingAuth()" style="cursor: pointer; display: flex; align-items: center; gap: 6px; color: #fff; background: rgba(255, 183, 3, 0.12); border: 1px solid rgba(255, 183, 3, 0.35); padding: 5px 11px; border-radius: 20px; transition: all 0.2s;" title="Mi Cuenta / Registrarme">
                 <i class="ri-user-star-fill" style="font-size: 1.15rem; color: var(--accent-color);"></i>
                 <span id="user-name-display" style="font-size: 0.8rem; font-weight: 700; color: #fff;">Mi Cuenta</span>
             </div>
@@ -172,6 +320,9 @@
                 <a href="#menu" class="hero-cta">
                     <i class="ri-restaurant-2-line"></i> Ver Menú
                 </a>
+                <button type="button" class="hero-cta" onclick="window.TheKingVoiceOrder && window.TheKingVoiceOrder.start()" style="background: linear-gradient(135deg, #ff00ea, #fb8500); border: 1px solid #ffd700; color: #fff; box-shadow: 0 0 15px rgba(255, 0, 234, 0.4);">
+                    <i class="ri-mic-fill" style="color: #ffd700;"></i> Pedir x Voz
+                </button>
                 <button class="delivery-radar-btn delivery-radar-compact" id="open-delivery-radar" aria-label="Consultar precios de delivery">
                     <span class="moto-king">👑🏍️</span>
                     <span class="moto-btn-text">¿Delivery?</span>
@@ -180,7 +331,7 @@
 
             <!-- BOTÓN DESTACADO: MAPA DEL REINO & CASTILLOS -->
             <a href="reino.html" class="hero-rpg-btn" id="hero-btn-mapa-reino" style="background: linear-gradient(135deg, rgba(255,183,3,0.22), rgba(20,22,35,0.95)); border: 2px solid #ffd700; box-shadow: 0 0 20px rgba(255,215,0,0.35); margin-bottom: 0.75rem; cursor: pointer; width: 100%; text-align: left; text-decoration: none; display: block;">
-                <span class="rpg-btn-badge" style="background: #ffd700; color: #000; font-weight: 900;">👑 283 CASTILLOS ACTIVOS</span>
+                <span class="rpg-btn-badge" id="hero-castillos-badge" style="background: #ffd700; color: #000; font-weight: 900;">👑 572 CASTILLOS REALES GPS</span>
                 <span style="display:flex; align-items:center; gap:0.6rem;">
                     <span class="rpg-btn-icon" style="font-size:1.6rem; filter: drop-shadow(0 0 8px #ffd700);">🏰</span>
                     <span>
@@ -202,28 +353,56 @@
                 </span>
             </a>
 
-            <!-- ZONA ARCADE — GRID 2×2 COMPACTO -->
-            <div class="hero-games-grid">
-                <a href="juego.html" class="hero-game-pill" id="open-rpg-game" aria-label="Misión del Rey RPG">
-                    <span class="game-pill-badge" style="background: #ef233c;">⚔️ RPG</span>
-                    <span class="game-pill-icon">👑🎮</span>
-                    <span class="game-pill-name">Misión del Rey</span>
-                </a>
-                <a href="tetrix.html" class="hero-game-pill" id="open-tetrix-game" aria-label="The King Tetrix" style="border-color: #ff00ea;">
-                    <span class="game-pill-badge" style="background: #ff00ea;">👾 ARCADE</span>
-                    <span class="game-pill-icon" style="color:#00f3ff;">🕹️</span>
-                    <span class="game-pill-name" style="color:#00f3ff;">Tetrix</span>
-                </a>
-                <a href="stacker.html" class="hero-game-pill" id="open-stacker-game" aria-label="Burger Stacker" style="border-color: #ffb703;">
-                    <span class="game-pill-badge" style="background: #ffb703; color:#000;">🔥 NUEVO</span>
-                    <span class="game-pill-icon">🍔🏗️</span>
-                    <span class="game-pill-name">Stacker</span>
-                </a>
-                <a href="comunidad.html" class="hero-game-pill" id="open-comunidad-pill" aria-label="Comunidad" style="border-color: #ff00ea;">
-                    <span class="game-pill-badge" style="background: linear-gradient(90deg,#ff00ea,#ffb703); color:#000;">👑 SOCIAL</span>
-                    <span class="game-pill-icon">🎙️</span>
-                    <span class="game-pill-name">Comunidad</span>
-                </a>
+            <!-- 🎮 BOTÓN DESPLEGABLE: ZONA GAMER THE KING -->
+            <div class="arcade-collapse-container" style="width: 100%; margin-top: 0.8rem;">
+                <button type="button" id="btn-toggle-arcade" onclick="toggleArcadeZone()" style="width: 100%; background: linear-gradient(135deg, rgba(255, 0, 234, 0.18), rgba(255, 183, 3, 0.18)); border: 2px solid #ff00ea; border-radius: 16px; padding: 0.9rem 1.2rem; color: #fff; font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 0 20px rgba(255, 0, 234, 0.3); transition: all 0.3s ease;">
+                    <div style="display: flex; align-items: center; gap: 0.8rem; text-align: left;">
+                        <span style="font-size: 1.6rem; filter: drop-shadow(0 0 8px #ff00ea);">🕹️</span>
+                        <div>
+                            <div style="font-weight: 900; font-size: 0.95rem; color: #fff; letter-spacing: 0.5px;">
+                                🕹️ Zona Gamer The King — Jugá y divertite en vivo
+                            </div>
+                            <div style="font-size: 0.75rem; color: var(--accent-color); font-weight: 700;">
+                                Burger Kart · Tetrix · Stacker · RPG · Comunidad (Tocá para abrir)
+                            </div>
+                        </div>
+                    </div>
+                    <span id="arcade-toggle-arrow" style="font-size: 1.2rem; color: #ff00ea; transition: transform 0.3s ease;">▼</span>
+                </button>
+
+                <!-- ZONA ARCADE — GRID COLAPSABLE -->
+                <div id="arcade-collapsible-grid" class="hero-games-grid" style="display: none; margin-top: 0.75rem; animation: fadeIn 0.3s ease-out;">
+                    <a href="juego.html" class="hero-game-pill" id="open-rpg-game" aria-label="Misión del Rey RPG">
+                        <span class="game-pill-badge" style="background: #ef233c;">⚔️ RPG</span>
+                        <span class="game-pill-icon">👑🎮</span>
+                        <span class="game-pill-name">Misión del Rey</span>
+                    </a>
+                    <a href="tetrix.html" class="hero-game-pill" id="open-tetrix-game" aria-label="The King Tetrix" style="border-color: #ff00ea;">
+                        <span class="game-pill-badge" style="background: #ff00ea;">👾 ARCADE</span>
+                        <span class="game-pill-icon" style="color:#00f3ff;">🕹️</span>
+                        <span class="game-pill-name" style="color:#00f3ff;">Tetrix</span>
+                    </a>
+                    <a href="stacker.html" class="hero-game-pill" id="open-stacker-game" aria-label="Burger Stacker" style="border-color: #ffb703;">
+                        <span class="game-pill-badge" style="background: #ffb703; color:#000;">🔥 NUEVO</span>
+                        <span class="game-pill-icon">🍔🏗️</span>
+                        <span class="game-pill-name">Stacker</span>
+                    </a>
+                    <a href="comunidad.html" class="hero-game-pill" id="open-comunidad-pill" aria-label="Comunidad" style="border-color: #ff00ea;">
+                        <span class="game-pill-badge" style="background: linear-gradient(90deg,#ff00ea,#ffb703); color:#000;">👑 SOCIAL</span>
+                        <span class="game-pill-icon">🎙️</span>
+                        <span class="game-pill-name">Comunidad</span>
+                    </a>
+                    <a href="burgerkart.html" class="hero-game-pill" id="open-burgerkart-pill" aria-label="Burger Kart Carreras" style="border-color: #ff6b00; grid-column: span 2;">
+                        <span class="game-pill-badge" style="background: linear-gradient(90deg,#ff6b00,#ffd700); color:#000;">🏎️ MULTIPLAYER</span>
+                        <span class="game-pill-icon">🍔🏎️</span>
+                        <span class="game-pill-name" style="color:#ffd700;">Burger Kart Racing</span>
+                    </a>
+                    <a href="dronking.html" class="hero-game-pill" id="open-dronking-pill" aria-label="Dron King 3D Corrientes" style="border-color: #38bdf8; grid-column: span 2;">
+                        <span class="game-pill-badge" style="background: linear-gradient(90deg,#38bdf8,#22c55e); color:#000;">🛸 NUEVO · SENSORES 3D</span>
+                        <span class="game-pill-icon">🛸💣</span>
+                        <span class="game-pill-name" style="color:#7dd3fc;">Dron King: Vuelo en Corrientes</span>
+                    </a>
+                </div>
             </div>
         </div>
     </section>
@@ -278,6 +457,21 @@
                     <p style="color: var(--text-muted); margin-top: 1rem;">Se lleva: <span id="sorteo-ganador-premio"
                             style="color: #fff;"></span></p>
                 </div>
+            </div>
+        </section>
+
+        <!-- 🌟 CARRUSEL DE PROMOCIONES ESPECIALES VIP (Editable desde Admin) -->
+        <section id="vip-promos-section" style="margin-bottom: 2rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
+                <h3 style="font-size: 1.15rem; font-weight: 800; color: #fff; display: flex; align-items: center; gap: 8px; margin: 0;">
+                    <span style="color: var(--accent-color);">⭐</span> Promociones Especiales de la Corona
+                </h3>
+                <span style="font-size: 0.75rem; color: var(--accent-color); font-weight: 700; background: rgba(255,183,3,0.15); padding: 4px 10px; border-radius: 12px; border: 1px solid rgba(255,183,3,0.3);">
+                    🔥 Exclusivas
+                </span>
+            </div>
+            <div id="vip-promos-carousel" class="vip-carousel-track" style="display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;">
+                <!-- Se inyecta dinámicamente desde Firestore / Local -->
             </div>
         </section>
 
@@ -469,23 +663,20 @@
                         <span>🏰</span>
                         <span>Tu Palacio Real guardado <span style="color: #bbb; font-weight: normal;">(podés cambiarlo si estás en otra dirección)</span></span>
                     </div>
-                    <!-- Vista previa del mapa: aparece con GPS o al escribir dirección -->
+                    <!-- Vista previa del mapa Mundo The King: aparece con GPS o al escribir dirección -->
                     <div id="map-preview-container"
-                        style="display:none; margin-top: 0.5rem; border-radius: 10px; overflow: hidden; border: 1px solid var(--accent-color); background: rgba(0,0,0,0.4);">
+                        style="display:none; margin-top: 0.5rem; border-radius: 10px; overflow: hidden; border: 1px solid var(--accent-color); background: rgba(7,5,13,0.95);">
                         <div
                             style="background: rgba(255,183,3,0.12); padding: 0.6rem 0.8rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
                             <span id="map-preview-title" style="font-size: 0.78rem; color: #fff; font-weight: 600;">
-                                <i class="ri-map-pin-2-fill" style="color: var(--accent-color);"></i> Ubicación en mapa:
+                                <i class="ri-map-pin-2-fill" style="color: var(--accent-color);"></i> Mundo The King:
                             </span>
                             <a id="map-preview-link" href="#" target="_blank" rel="noopener noreferrer"
                                 style="font-size: 0.78rem; font-weight: 700; color: #000; text-decoration: none; background: var(--accent-color); padding: 0.35rem 0.75rem; border-radius: 6px; display: inline-flex; align-items: center; gap: 0.3rem;">
-                                <i class="ri-external-link-fill"></i> Ver en Google Maps
+                                <i class="ri-external-link-fill"></i> Google Maps
                             </a>
                         </div>
-                        <iframe id="map-preview-iframe" src="" width="100%" height="170"
-                            style="border:none; display:block; background:#1a1a1a;" loading="lazy"
-                            referrerpolicy="no-referrer" allowfullscreen>
-                        </iframe>
+                        <div id="map-preview-world" style="width:100%; height:185px; background:#07050d;"></div>
                     </div>
                 </div>
 
@@ -747,9 +938,12 @@
     </footer>
 
     <script defer src="js/admin-db-config.js"></script>
+    <script defer src="js/king-offline-cache.js"></script>
+    <script defer src="js/king-voice-order.js"></script>
     <script defer src="js/auth.js"></script>
     <script defer src="js/fcm-manager.js"></script>
     <script defer src="js/products.js"></script>
+    <script defer src="js/king-map-engine.js"></script>
     <script defer src="js/castillos-clientes-data.js"></script>
     <script defer src="js/reino-castillos.js"></script>
     <script defer src="js/coliseo-espera.js"></script>

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🏎️ Burger Kart — The King Racing</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#1a0a00;font-family:'Arial Black',sans-serif;overflow:hidden;user-select:none}
+#gameCanvas{display:block;margin:0 auto;background:#2d1a00}
+#ui{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:8px 16px;background:rgba(0,0,0,.7);color:#FFD700;font-size:.9rem;z-index:10}
+#startScreen,#gameOverScreen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.92);color:#FFD700;z-index:20}
+#startScreen h1{font-size:2.5rem;text-shadow:0 0 20px #FF6B00;margin-bottom:8px}
+#startScreen p{color:#FFA500;margin:4px 0}
+.btn{background:linear-gradient(135deg,#FF6B00,#FFD700);color:#1a0a00;border:none;padding:14px 32px;border-radius:30px;font-size:1.1rem;font-weight:900;cursor:pointer;margin:8px;text-transform:uppercase;letter-spacing:1px;box-shadow:0 4px 20px rgba(255,107,0,.5)}
+.btn:hover{transform:scale(1.05)}
+#levelBadge{background:#FF6B00;color:#fff;padding:4px 12px;border-radius:20px;font-weight:900}
+#controls{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:space-between;padding:16px;z-index:10;pointer-events:none}
+.ctrl-btn{width:70px;height:70px;border-radius:50%;background:rgba(255,107,0,.3);border:2px solid #FF6B00;color:#FFD700;font-size:1.5rem;display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:all;user-select:none;-webkit-tap-highlight-color:transparent}
+#multiStatus{position:fixed;top:50px;left:0;right:0;text-align:center;color:#FFA500;font-size:.75rem;z-index:10}
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+  <h1>🏎️ BURGER KART</h1>
+  <p style="font-size:1.1rem;color:#FFA500">The King Racing Championship</p>
+  <div style="margin:20px 0;font-size:3rem">🍔 🥦 🥤 🍅</div>
+  <p style="color:#888;font-size:.85rem">Elegí tu auto comida y ¡a correr!</p>
+  <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:16px 0">
+    <div class="car-pick" data-car="burger" style="text-align:center;cursor:pointer;padding:12px;border-radius:12px;border:2px solid transparent" onclick="selectCar('burger')">
+      <div style="font-size:2rem">🍔</div><div style="color:#FFA500;font-size:.8rem">Burger</div>
+    </div>
+    <div class="car-pick" data-car="broccoli" style="text-align:center;cursor:pointer;padding:12px;border-radius:12px;border:2px solid transparent" onclick="selectCar('broccoli')">
+      <div style="font-size:2rem">🥦</div><div style="color:#FFA500;font-size:.8rem">Broccoli</div>
+    </div>
+    <div class="car-pick" data-car="soda" style="text-align:center;cursor:pointer;padding:12px;border-radius:12px;border:2px solid transparent" onclick="selectCar('soda')">
+      <div style="font-size:2rem">🥤</div><div style="color:#FFA500;font-size:.8rem">Soda</div>
+    </div>
+    <div class="car-pick" data-car="tomato" style="text-align:center;cursor:pointer;padding:12px;border-radius:12px;border:2px solid transparent" onclick="selectCar('tomato')">
+      <div style="font-size:2rem">🍅</div><div style="color:#FFA500;font-size:.8rem">Tomate</div>
+    </div>
+  </div>
+  <button class="btn" onclick="startGame()">🏁 ¡ARRANCAR!</button>
+  <button class="btn" style="background:linear-gradient(135deg,#4a0080,#9b59b6)" onclick="startMultiplayer()">👥 MULTIJUGADOR</button>
+  <p style="margin-top:16px;font-size:.75rem;color:#555"><a href="index.html" style="color:#FF6B00">← Volver al Reino</a></p>
+</div>
+
+<div id="gameOverScreen" style="display:none">
+  <h2 style="font-size:2rem">🏁 FIN DE CARRERA</h2>
+  <p id="finalScore" style="font-size:1.5rem;color:#FFA500;margin:12px"></p>
+  <p id="levelReached" style="color:#888;margin:4px"></p>
+  <button class="btn" onclick="startGame()">🔄 Otra vez</button>
+  <button class="btn" style="background:#333;color:#FFA500" onclick="goHome()">🏠 Inicio</button>
+</div>
+
+<div id="ui" style="display:none">
+  <div>⏱️ <span id="timer">0</span>s</div>
+  <div><span id="levelBadge">NIVEL 1</span></div>
+  <div>⭐ <span id="score">0</span></div>
+</div>
+
+<div id="multiStatus" style="display:none"></div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="controls" style="display:none">
+  <div style="display:flex;gap:8px">
+    <div class="ctrl-btn" id="btnLeft" ontouchstart="keys.left=true" ontouchend="keys.left=false">◀</div>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <div class="ctrl-btn" id="btnBoost" ontouchstart="keys.boost=true" ontouchend="keys.boost=false">⚡</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <div class="ctrl-btn" id="btnRight" ontouchstart="keys.right=true" ontouchend="keys.right=false">▶</div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ───────────────────────────────────────────────────────
+const CARS = { burger:'🍔', broccoli:'🥦', soda:'🥤', tomato:'🍅' };
+const LEVELS = [
+  {name:'NIVEL 1', speed:3, obstacles:3, duration:30},
+  {name:'NIVEL 2', speed:4.5, obstacles:5, duration:30},
+  {name:'NIVEL 3', speed:6, obstacles:7, duration:35},
+  {name:'NIVEL 4', speed:7.5, obstacles:9, duration:40},
+  {name:'NIVEL 5 BOSS', speed:9, obstacles:12, duration:45}
+];
+const OBSTACLE_EMOJIS = ['🍟','🌮','🍕','🧅','🧄','🌶️','🥕'];
+const BONUS_EMOJIS = ['⭐','💎','👑','🔥'];
+
+let canvas, ctx, W, H;
+let selectedCar = 'burger';
+let gameRunning = false;
+let level = 0, score = 0, lives = 3, timer = 0;
+let playerX, playerY, playerVX = 0;
+let obstacles = [], bonuses = [];
+let frameId, timerInt;
+let keys = { left:false, right:false, boost:false };
+let laneW, lanes = [], roadLeft, roadRight;
+
+// Firebase para multiplayer
+let db = null;
+let roomId = null;
+let playerId = 'P-' + Math.random().toString(36).slice(2,6).toUpperCase();
+let opponents = {};
+
+// ── SELECCIÓN DE AUTO ────────────────────────────────────────────
+function selectCar(car) {
+  selectedCar = car;
+  document.querySelectorAll('.car-pick').forEach(el => {
+    el.style.border = el.dataset.car === car ? '2px solid #FF6B00' : '2px solid transparent';
+    el.style.background = el.dataset.car === car ? 'rgba(255,107,0,.2)' : 'transparent';
+  });
+}
+selectCar('burger');
+
+// ── INICIAR JUEGO ────────────────────────────────────────────────
+function initCanvas() {
+  canvas = document.getElementById('gameCanvas');
+  ctx = canvas.getContext('2d');
+  W = canvas.width = Math.min(window.innerWidth, 480);
+  H = canvas.height = window.innerHeight;
+  roadLeft = W * .15; roadRight = W * .85;
+  laneW = (roadRight - roadLeft) / 3;
+  lanes = [roadLeft + laneW*.5, roadLeft + laneW*1.5, roadLeft + laneW*2.5];
+}
+
+function startGame() {
+  initCanvas();
+  level = 0; score = 0; lives = 3; timer = 0;
+  document.getElementById('startScreen').style.display = 'none';
+  document.getElementById('gameOverScreen').style.display = 'none';
+  document.getElementById('ui').style.display = 'flex';
+  document.getElementById('controls').style.display = 'flex';
+  loadLevel();
+  gameRunning = true;
+  timerInt = setInterval(() => {
+    timer++;
+    document.getElementById('timer').textContent = timer;
+    if (timer >= LEVELS[level].duration) nextLevel();
+  }, 1000);
+  gameLoop();
+}
+
+function loadLevel() {
+  const cfg = LEVELS[level];
+  document.getElementById('levelBadge').textContent = cfg.name;
+  obstacles = [];
+  bonuses = [];
+  playerX = lanes[1];
+  playerY = H - 120;
+  playerVX = 0;
+  spawnObstacles(cfg.obstacles);
+}
+
+function nextLevel() {
+  level++;
+  if (level >= LEVELS.length) {
+    score += 500;
+    endGame(true);
+    return;
+  }
+  score += 100 + level * 50;
+  loadLevel();
+}
+
+// ── SPAWNS ───────────────────────────────────────────────────────
+function spawnObstacles(count) {
+  for (let i = 0; i < count; i++) {
+    const laneIdx = Math.floor(Math.random() * 3);
+    obstacles.push({
+      x: lanes[laneIdx],
+      y: -120 - Math.random() * H,
+      emoji: OBSTACLE_EMOJIS[Math.floor(Math.random() * OBSTACLE_EMOJIS.length)],
+      size: 36 + Math.random() * 20,
+      speed: LEVELS[level].speed * (0.7 + Math.random() * 0.6)
+    });
+  }
+}
+
+function trySpawnBonus() {
+  if (Math.random() < 0.005 && bonuses.length < 3) {
+    const laneIdx = Math.floor(Math.random() * 3);
+    bonuses.push({ x: lanes[laneIdx], y: -60, emoji: BONUS_EMOJIS[Math.floor(Math.random()*BONUS_EMOJIS.length)], size:32 });
+  }
+}
+
+// ── GAME LOOP ────────────────────────────────────────────────────
+let roadOffset = 0;
+function gameLoop() {
+  if (!gameRunning) return;
+  update();
+  draw();
+  frameId = requestAnimationFrame(gameLoop);
+}
+
+function update() {
+  const cfg = LEVELS[level];
+  // Player
+  if (keys.left) playerVX = Math.max(playerVX - 1.5, -8);
+  else if (keys.right) playerVX = Math.min(playerVX + 1.5, 8);
+  else playerVX *= 0.85;
+  if (keys.boost) { /* boost handled in speed factor */ }
+  playerX += playerVX;
+  playerX = Math.max(roadLeft + 20, Math.min(roadRight - 20, playerX));
+
+  // Road animation
+  roadOffset = (roadOffset + cfg.speed * 2) % 80;
+
+  // Obstacles
+  obstacles.forEach(o => { o.y += o.speed; });
+  obstacles = obstacles.filter(o => {
+    if (o.y > H + 60) {
+      score += 1;
+      document.getElementById('score').textContent = score;
+      return false;
+    }
+    // Colisión
+    if (Math.abs(o.x - playerX) < 28 && Math.abs(o.y - playerY) < 28) {
+      lives--;
+      if (lives <= 0) { endGame(false); return false; }
+      return false;
+    }
+    return true;
+  });
+  if (obstacles.length < 2) spawnObstacles(LEVELS[level].obstacles);
+
+  // Bonuses
+  trySpawnBonus();
+  bonuses.forEach(b => { b.y += cfg.speed * 0.6; });
+  bonuses = bonuses.filter(b => {
+    if (b.y > H + 40) return false;
+    if (Math.abs(b.x - playerX) < 28 && Math.abs(b.y - playerY) < 28) {
+      score += 50;
+      document.getElementById('score').textContent = score;
+      return false;
+    }
+    return true;
+  });
+
+  // Sync multiplayer
+  if (db && roomId) syncMultiplayer();
+}
+
+function draw() {
+  // Sky
+  ctx.fillStyle = '#0d0a1a';
+  ctx.fillRect(0, 0, W, H);
+
+  // Grass
+  ctx.fillStyle = '#1a3a0a';
+  ctx.fillRect(0, 0, roadLeft, H);
+  ctx.fillRect(roadRight, 0, W - roadRight, H);
+
+  // Road
+  const roadGrad = ctx.createLinearGradient(roadLeft, 0, roadRight, 0);
+  roadGrad.addColorStop(0, '#2a2a2a');
+  roadGrad.addColorStop(0.5, '#333');
+  roadGrad.addColorStop(1, '#2a2a2a');
+  ctx.fillStyle = roadGrad;
+  ctx.fillRect(roadLeft, 0, roadRight - roadLeft, H);
+
+  // Lane markers
+  ctx.strokeStyle = '#FFD700';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([40, 40]);
+  ctx.lineDashOffset = -roadOffset;
+  for (let i = 1; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(roadLeft + laneW * i, 0);
+    ctx.lineTo(roadLeft + laneW * i, H);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  // Obstacles
+  ctx.font = '36px serif';
+  ctx.textAlign = 'center';
+  obstacles.forEach(o => {
+    ctx.font = `${o.size}px serif`;
+    ctx.fillText(o.emoji, o.x, o.y);
+  });
+
+  // Bonuses
+  ctx.font = '32px serif';
+  bonuses.forEach(b => ctx.fillText(b.emoji, b.x, b.y));
+
+  // Opponents (multiplayer)
+  Object.values(opponents).forEach(op => {
+    ctx.font = '40px serif';
+    ctx.fillText(CARS[op.car] || '🏎️', op.x, op.y);
+    ctx.font = '10px sans-serif';
+    ctx.fillStyle = '#FFA500';
+    ctx.fillText(op.id, op.x, op.y - 25);
+    ctx.fillStyle = '#fff';
+  });
+
+  // Player car
+  ctx.font = '44px serif';
+  ctx.fillText(CARS[selectedCar], playerX, playerY);
+
+  // Lives
+  ctx.font = '20px serif';
+  ctx.textAlign = 'left';
+  for (let i = 0; i < lives; i++) ctx.fillText('❤️', 8 + i * 24, H - 10);
+}
+
+// ── MULTIPLAYER (Firebase) ───────────────────────────────────────
+function startMultiplayer() {
+  if (typeof firebase === 'undefined') {
+    alert('🔥 Firebase no disponible. Jugá en modo single player por ahora.');
+    startGame();
+    return;
+  }
+  roomId = 'kart-' + Math.floor(Date.now() / 60000); // Sala por minuto
+  db = firebase.database();
+  startGame();
+  document.getElementById('multiStatus').style.display = 'block';
+  document.getElementById('multiStatus').textContent = `🌐 Sala: ${roomId} | Jugador: ${playerId}`;
+  // Escuchar oponentes
+  db.ref(`burgerkart/${roomId}`).on('value', snap => {
+    const data = snap.val() || {};
+    opponents = {};
+    Object.entries(data).forEach(([id, state]) => {
+      if (id !== playerId) opponents[id] = state;
+    });
+  });
+}
+
+function syncMultiplayer() {
+  if (!db || !roomId || Math.random() > 0.1) return; // Sync ~10 veces por seg
+  db.ref(`burgerkart/${roomId}/${playerId}`).set({
+    id: playerId, car: selectedCar,
+    x: Math.round(playerX), y: Math.round(playerY),
+    score, level, t: Date.now()
+  });
+}
+
+// ── FIN DE JUEGO ─────────────────────────────────────────────────
+function endGame(won) {
+  gameRunning = false;
+  cancelAnimationFrame(frameId);
+  clearInterval(timerInt);
+  if (db && roomId) db.ref(`burgerkart/${roomId}/${playerId}`).remove();
+  document.getElementById('ui').style.display = 'none';
+  document.getElementById('controls').style.display = 'none';
+  document.getElementById('multiStatus').style.display = 'none';
+  document.getElementById('gameOverScreen').style.display = 'flex';
+  document.getElementById('finalScore').textContent = (won ? '🏆 ¡CAMPEÓN! ' : '💥 ¡Chocaste! ') + 'Puntos: ' + score;
+  document.getElementById('levelReached').textContent = `Llegaste al ${LEVELS[Math.min(level, LEVELS.length-1)].name}`;
+  // Guardar en Firebase si disponible
+  if (typeof firebase !== 'undefined' && firebase.firestore) {
+    firebase.firestore().collection('burgerkart_scores').add({
+      player: playerId, car: selectedCar, score, level, timestamp: new Date()
+    }).catch(()=>{});
+  }
+}
+
+function goHome() {
+  window.location.href = 'index.html';
+}
+
+// ── TECLADO ──────────────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') keys.left = true;
+  if (e.key === 'ArrowRight') keys.right = true;
+  if (e.key === ' ') keys.boost = true;
+});
+document.addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft') keys.left = false;
+  if (e.key === 'ArrowRight') keys.right = false;
+  if (e.key === ' ') keys.boost = false;
+});
+
+window.addEventListener('resize', () => { if (gameRunning) initCanvas(); });
+</script>
+</body>
+</html>

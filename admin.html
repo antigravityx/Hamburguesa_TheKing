@@ -330,6 +330,121 @@
                 opacity: 1;
             }
         }
+        /* ==========================================================
+           📱 RESPONSIVE DESIGN SUPREMO PARA CELULARES (SECRETARÍA MOBILE)
+           ========================================================== */
+        @media (max-width: 900px) {
+            .dashboard-wrapper {
+                flex-direction: column !important;
+                display: flex !important;
+                min-height: 100vh;
+                padding-bottom: 85px !important; /* Espacio para barra de navegación inferior */
+                width: 100% !important;
+                max-width: 100vw !important;
+                overflow-x: hidden !important;
+            }
+
+            .admin-sidebar {
+                position: fixed !important;
+                bottom: 0 !important;
+                top: auto !important;
+                left: 0 !important;
+                right: 0 !important;
+                width: 100% !important;
+                max-width: 100vw !important;
+                height: 65px !important;
+                min-height: 65px !important;
+                background: rgba(12, 16, 29, 0.98) !important;
+                backdrop-filter: blur(25px) !important;
+                -webkit-backdrop-filter: blur(25px) !important;
+                border-top: 1px solid rgba(255, 183, 3, 0.4) !important;
+                border-right: none !important;
+                border-left: none !important;
+                border-bottom: none !important;
+                flex-direction: row !important;
+                justify-content: space-around !important;
+                align-items: center !important;
+                padding: 4px 6px !important;
+                z-index: 99999 !important;
+                box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.85) !important;
+            }
+
+            .sidebar-logo, .sidebar-footer {
+                display: none !important;
+            }
+
+            .sidebar-nav {
+                display: flex !important;
+                flex-direction: row !important;
+                justify-content: space-around !important;
+                align-items: center !important;
+                width: 100% !important;
+                gap: 4px !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            .sidebar-btn {
+                padding: 5px 4px !important;
+                font-size: 0.65rem !important;
+                display: flex !important;
+                flex-direction: column !important;
+                align-items: center !important;
+                justify-content: center !important;
+                gap: 2px !important;
+                border-radius: 8px !important;
+                text-align: center !important;
+                flex: 1 !important;
+                background: transparent !important;
+                color: #94a3b8 !important;
+                border: none !important;
+                line-height: 1.1 !important;
+                white-space: nowrap !important;
+            }
+
+            .sidebar-btn i {
+                font-size: 1.25rem !important;
+                margin: 0 !important;
+            }
+
+            .sidebar-btn.active {
+                background: rgba(255, 183, 3, 0.2) !important;
+                color: var(--accent-color) !important;
+                border: 1px solid rgba(255, 183, 3, 0.4) !important;
+                font-weight: 700 !important;
+            }
+
+            .admin-main-content {
+                margin-left: 0 !important;
+                width: 100% !important;
+                max-width: 100vw !important;
+                padding: 1rem 0.8rem !important;
+                box-sizing: border-box !important;
+                overflow-x: hidden !important;
+            }
+
+            .dashboard-cards-grid {
+                grid-template-columns: 1fr !important;
+                gap: 0.8rem !important;
+            }
+
+            .admin-header {
+                padding: 0.8rem 1rem !important;
+            }
+
+            .admin-product-card {
+                flex-direction: column !important;
+                align-items: flex-start !important;
+                gap: 0.8rem !important;
+            }
+
+            .admin-product-card > div:last-child {
+                width: 100% !important;
+                display: flex !important;
+                justify-content: space-between !important;
+                align-items: center !important;
+            }
+        }
     </style>
 </head>
 
@@ -387,16 +502,19 @@
 
             <nav class="sidebar-nav">
                 <button class="admin-nav-btn sidebar-btn active" data-tab="home-tab">
-                    <i class="ri-dashboard-line"></i> Dashboard Inicial
+                    <i class="ri-dashboard-line"></i> Resumen
+                </button>
+                <button class="admin-nav-btn sidebar-btn" data-tab="carrusel-tab" style="background: rgba(255, 183, 3, 0.15); border: 1px solid rgba(255, 183, 3, 0.4); color: var(--accent-color); font-weight: 700;">
+                    <i class="ri-fire-fill" style="color: #ffb703;"></i> Carrusel de Home
                 </button>
                 <button class="admin-nav-btn sidebar-btn" data-tab="products-tab">
-                    <i class="ri-restaurant-2-line"></i> Carta y Menú
+                    <i class="ri-restaurant-2-line"></i> Carta & Precios
                 </button>
                 <button class="admin-nav-btn sidebar-btn" data-tab="banners-tab">
-                    <i class="ri-image-edit-line"></i> Portada Web
+                    <i class="ri-image-edit-line"></i> Portada & Info
                 </button>
                 <button class="admin-nav-btn sidebar-btn" data-tab="sorteo-tab">
-                    <i class="ri-vip-crown-line"></i> 🎰 Sorteo Vivo
+                    <i class="ri-vip-crown-line"></i> Sorteo
                 </button>
                 <button class="admin-nav-btn sidebar-btn" data-tab="settings-tab">
                     <i class="ri-shield-keyhole-line"></i> Seguridad
@@ -419,9 +537,14 @@
 
             <!-- Pestaña 0: Inicio / Dashboard IA -->
             <div id="home-tab" class="tab-content active">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
-                    <h2 style="font-size: 1.8rem;">Centro de Comando</h2>
-                    <div style="font-size: 0.9rem; color: var(--text-muted);">Bienvenida, Secretaría</div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; flex-wrap: wrap; gap: 0.5rem;">
+                    <div>
+                        <h2 style="font-size: 1.6rem; font-weight: 800; margin: 0;">Centro de Comando</h2>
+                        <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 3px;">
+                            Resumen en vivo: pedidos del día, sugerencias automáticas de la IA y salud del sistema.
+                        </p>
+                    </div>
+                    <div style="font-size: 0.85rem; color: var(--accent-color); font-weight: 600;">👑 Secretaría The King</div>
                 </div>
 
                 <!-- Tarjetas IA -->
@@ -499,8 +622,142 @@
                 </div>
             </div>
 
+            <!-- Pestaña EXCLUSIVA: EDITAR CARRUSEL DE HOME -->
+            <div id="carrusel-tab" class="tab-content">
+                <div class="glassmorphism" style="padding: 2rem; border-radius: 16px; max-width: 800px; margin: 0 auto; border: 2px solid var(--accent-color);">
+                    <div style="margin-bottom: 1.5rem; text-align: center;">
+                        <span style="font-size: 2.5rem;">🍔🔥👑</span>
+                        <h2 style="font-size: 1.8rem; color: var(--accent-color); font-weight: 800; margin: 0.5rem 0 0.2rem 0;">
+                            Editar Carrusel de Promos Especiales (Home)
+                        </h2>
+                        <p style="font-size: 0.95rem; color: var(--text-muted);">
+                            Desde acá cambiás los títulos, precios, descripciones y fotos de las 3 tarjetas destacadas que ven los clientes arriba del menú en <strong>theking.sbs</strong>.
+                        </p>
+                    </div>
+
+                    <form id="carrusel-dedicated-form">
+                        <!-- Promo 1 -->
+                        <div style="background: rgba(0,0,0,0.45); padding: 1.2rem; border-radius: 12px; margin-bottom: 1.2rem; border: 1px solid rgba(255,183,3,0.35);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
+                                <strong style="color: var(--accent-color); font-size: 1.1rem; display: flex; align-items: center; gap: 6px;">
+                                    <span>⭐ 1. Primera Tarjeta VIP</span>
+                                </strong>
+                                <span style="font-size: 0.75rem; background: rgba(255,183,3,0.15); color: var(--accent-color); padding: 2px 8px; border-radius: 6px; font-weight: 600;">Izquierda</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.8rem;">
+                                <div class="form-group" style="margin-bottom: 0.5rem;">
+                                    <label style="font-size: 0.8rem; color: var(--text-muted);">Título de la Promo</label>
+                                    <input type="text" id="carrusel-1-title" class="form-control" placeholder="Ej: 3 Hambur Gruesas Especiales" required>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0.5rem;">
+                                    <label style="font-size: 0.8rem; color: var(--text-muted);">Precio Visible</label>
+                                    <input type="text" id="carrusel-1-price" class="form-control" placeholder="Ej: $19.000" required>
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="font-size: 0.8rem; color: var(--text-muted);">Detalles / Qué incluye</label>
+                                <input type="text" id="carrusel-1-desc" class="form-control" placeholder="Ej: Pan Brioche, Blend de Carne, Queso, Tomate, Huevo, Jamón + Papas" required>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.8rem;">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label style="font-size: 0.8rem; color: var(--text-muted);">Ruta de la Foto</label>
+                                    <input type="text" id="carrusel-1-img" class="form-control" placeholder="img/pan-353---.jpg" required>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label style="font-size: 0.8rem; color: var(--text-muted);">Etiqueta / Badge</label>
+                                    <input type="text" id="carrusel-1-badge" class="form-control" placeholder="Ej: 👑 #1 MÁS PEDIDA" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Promo 2 -->
+                        <div style="background: rgba(0,0,0,0.45); padding: 1.2rem; border-radius: 12px; margin-bottom: 1.2rem; border: 1px solid rgba(255,183,3,0.35);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
+                                <strong style="color: var(--accent-color); font-size: 1.1rem; display: flex; align-items: center; gap: 6px;">
+                                    <span>🔥 2. Segunda Tarjeta VIP (Centro)</span>
+                                </strong>
+                                <span style="font-size: 0.75rem; background: rgba(239,35,60,0.15); color: #ef233c; padding: 2px 8px; border-radius: 6px; font-weight: 600;">Destacada</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.8rem;">
+                                <div class="form-group" style="margin-bottom: 0.5rem;">
+                                    <label style="font-size: 0.8rem; color: var(--text-muted);">Título de la Promo</label>
+                                    <input type="text" id="carrusel-2-title" class="form-control" placeholder="Ej: 2 Cleopatra Simple" required>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0.5rem;">
+                                    <label style="font-size: 0.8rem; color: var(--text-muted);">Precio Visible</label>
+                                    <input type="text" id="carrusel-2-price" class="form-control" placeholder="Ej: $12.000" required>
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="font-size: 0.8rem; color: var(--text-muted);">Detalles / Qué incluye</label>
+                                <input type="text" id="carrusel-2-desc" class="form-control" placeholder="Ej: Pan Brioche, Blend de Carne, Queso Cheddar, Panceta + Papas" required>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.8rem;">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label style="font-size: 0.8rem; color: var(--text-muted);">Ruta de la Foto</label>
+                                    <input type="text" id="carrusel-2-img" class="form-control" placeholder="img/pan-6td67---.jpg" required>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label style="font-size: 0.8rem; color: var(--text-muted);">Etiqueta / Badge</label>
+                                    <input type="text" id="carrusel-2-badge" class="form-control" placeholder="Ej: 🔥 #2 TOP CLEO" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Promo 3 -->
+                        <div style="background: rgba(0,0,0,0.45); padding: 1.2rem; border-radius: 12px; margin-bottom: 1.5rem; border: 1px solid rgba(255,183,3,0.35);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem;">
+                                <strong style="color: var(--accent-color); font-size: 1.1rem; display: flex; align-items: center; gap: 6px;">
+                                    <span>🍕 3. Tercera Tarjeta VIP</span>
+                                </strong>
+                                <span style="font-size: 0.75rem; background: rgba(46,204,113,0.15); color: #2ecc71; padding: 2px 8px; border-radius: 6px; font-weight: 600;">Derecha</span>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.8rem;">
+                                <div class="form-group" style="margin-bottom: 0.5rem;">
+                                    <label style="font-size: 0.8rem; color: var(--text-muted);">Título de la Promo</label>
+                                    <input type="text" id="carrusel-3-title" class="form-control" placeholder='Ej: 2 Bur Gruesas Cheese "Doble!"' required>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0.5rem;">
+                                    <label style="font-size: 0.8rem; color: var(--text-muted);">Precio Visible</label>
+                                    <input type="text" id="carrusel-3-price" class="form-control" placeholder="Ej: $18.000" required>
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-bottom: 0.5rem;">
+                                <label style="font-size: 0.8rem; color: var(--text-muted);">Detalles / Qué incluye</label>
+                                <input type="text" id="carrusel-3-desc" class="form-control" placeholder="Ej: Pan Brioche, Blend de Carne, Queso Cheddar, Mayonesa Casera + Papas" required>
+                            </div>
+                            <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.8rem;">
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label style="font-size: 0.8rem; color: var(--text-muted);">Ruta de la Foto</label>
+                                    <input type="text" id="carrusel-3-img" class="form-control" placeholder="img/pan-35467---.jpg" required>
+                                </div>
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label style="font-size: 0.8rem; color: var(--text-muted);">Etiqueta / Badge</label>
+                                    <input type="text" id="carrusel-3-badge" class="form-control" placeholder="Ej: 🧀 #3 TOP CHEDDAR" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="btn-primary" style="padding: 1rem; font-size: 1.1rem; box-shadow: 0 4px 20px rgba(255, 183, 3, 0.4);">
+                            <i class="ri-save-3-fill"></i> ¡GUARDAR CAMBIOS DEL CARRUSEL EN VIVO!
+                        </button>
+                    </form>
+                </div>
+            </div>
+
             <!-- Pestaña 1: Productos -->
             <div id="products-tab" class="tab-content">
+                <!-- Tarjeta Guía Rápida para la Secretaría -->
+                <div style="background: rgba(255,183,3,0.08); border: 1px solid rgba(255,183,3,0.3); border-radius: 12px; padding: 1rem 1.2rem; margin-bottom: 1.2rem; display: flex; align-items: center; gap: 1rem;">
+                    <span style="font-size: 1.8rem;">💡</span>
+                    <div>
+                        <strong style="color: var(--accent-color); font-size: 0.95rem;">¿Cómo cambiar precios o pausar productos?</strong>
+                        <p style="font-size: 0.8rem; color: #cbd5e1; margin-top: 3px; line-height: 1.4;">
+                            Tocá el botón <strong>✏️ Editar</strong> al lado de cualquier hamburguesa o pizza para cambiar el precio, nombre o descripción. Con el botón verde <strong>"Disponible"</strong> podés pausarlo si no hay stock. ¡Los cambios se guardan y se ven al instante en la web!
+                        </p>
+                    </div>
+                </div>
+
                 <div class="admin-table-controls">
                     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;" id="category-filters">
                         <button class="category-btn active" data-cat="all">Todos</button>
@@ -525,8 +782,13 @@
             <div id="banners-tab" class="tab-content">
                 <div class="glassmorphism"
                     style="padding: 2rem; border-radius: 16px; max-width: 700px; margin: 0 auto;">
-                    <h3 style="font-size: 1.3rem; margin-bottom: 1.2rem; color: var(--accent-color);"><i
-                            class="ri-layout-top-line"></i> Configuración de Portada</h3>
+                    <div style="margin-bottom: 1.5rem;">
+                        <h3 style="font-size: 1.4rem; color: var(--accent-color); margin-bottom: 0.3rem;"><i
+                                class="ri-layout-top-line"></i> Portada Web & Promociones VIP</h3>
+                        <p style="font-size: 0.85rem; color: var(--text-muted);">
+                            Aquí editás el texto de bienvenida, teléfonos de WhatsApp y las 3 ofertas exclusivas del Carrusel VIP de theking.sbs.
+                        </p>
+                    </div>
 
                     <form id="banners-form">
                         <div class="form-group">
@@ -570,6 +832,58 @@
                             </label>
                             <input type="text" id="banner-promo-text" class="form-control" style="margin-top: 0.5rem;"
                                 placeholder="Ej: 🔥 ¡Hoy 2x1 en Provolone con Papas! Hacé tu pedido ahora.">
+                        </div>
+
+                        <!-- 🌟 EDITOR DE PROMOCIONES ESPECIALES VIP (CARRUSEL) -->
+                        <div style="margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.1);">
+                            <h4 style="color: var(--accent-color); font-size: 1.1rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 8px;">
+                                <i class="ri-fire-fill"></i> Carrusel de Promociones Especiales VIP (Home)
+                            </h4>
+                            <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem;">
+                                Editá las 3 tarjetas destacadas que aparecen antes de la carta con fotos y ofertas exclusivas.
+                            </p>
+
+                            <!-- Promo 1 -->
+                            <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 10px; margin-bottom: 1rem; border: 1px solid rgba(255,183,3,0.2);">
+                                <strong style="color: #fff; font-size: 0.9rem;">⭐ Promoción VIP 1 (#1 Más Pedida)</strong>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem;">
+                                    <input type="text" id="vip-promo-1-title" class="form-control" placeholder="Título (ej: 3 Hambur Gruesas Especiales)">
+                                    <input type="text" id="vip-promo-1-price" class="form-control" placeholder="Precio (ej: $19.000)">
+                                </div>
+                                <input type="text" id="vip-promo-1-desc" class="form-control" placeholder="Descripción breve" style="margin-top: 0.5rem;">
+                                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.5rem; margin-top: 0.5rem;">
+                                    <input type="text" id="vip-promo-1-img" class="form-control" placeholder="URL de la Foto">
+                                    <input type="text" id="vip-promo-1-badge" class="form-control" placeholder="Etiqueta (ej: 👑 #1 MÁS PEDIDA)">
+                                </div>
+                            </div>
+
+                            <!-- Promo 2 -->
+                            <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 10px; margin-bottom: 1rem; border: 1px solid rgba(255,183,3,0.2);">
+                                <strong style="color: #fff; font-size: 0.9rem;">⭐ Promoción VIP 2 (#2 Top Cleo)</strong>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem;">
+                                    <input type="text" id="vip-promo-2-title" class="form-control" placeholder="Título (ej: 2 Cleopatra Simple)">
+                                    <input type="text" id="vip-promo-2-price" class="form-control" placeholder="Precio (ej: $12.000)">
+                                </div>
+                                <input type="text" id="vip-promo-2-desc" class="form-control" placeholder="Descripción breve" style="margin-top: 0.5rem;">
+                                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.5rem; margin-top: 0.5rem;">
+                                    <input type="text" id="vip-promo-2-img" class="form-control" placeholder="URL de la Foto">
+                                    <input type="text" id="vip-promo-2-badge" class="form-control" placeholder="Etiqueta (ej: 🔥 #2 TOP CLEO)">
+                                </div>
+                            </div>
+
+                            <!-- Promo 3 -->
+                            <div style="background: rgba(0,0,0,0.3); padding: 1rem; border-radius: 10px; margin-bottom: 1rem; border: 1px solid rgba(255,183,3,0.2);">
+                                <strong style="color: #fff; font-size: 0.9rem;">⭐ Promoción VIP 3 (#3 Top Cheddar)</strong>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem;">
+                                    <input type="text" id="vip-promo-3-title" class="form-control" placeholder='Título (ej: 2 Bur Gruesas Cheese "Doble!")'>
+                                    <input type="text" id="vip-promo-3-price" class="form-control" placeholder="Precio (ej: $18.000)">
+                                </div>
+                                <input type="text" id="vip-promo-3-desc" class="form-control" placeholder="Descripción breve" style="margin-top: 0.5rem;">
+                                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 0.5rem; margin-top: 0.5rem;">
+                                    <input type="text" id="vip-promo-3-img" class="form-control" placeholder="URL de la Foto">
+                                    <input type="text" id="vip-promo-3-badge" class="form-control" placeholder="Etiqueta (ej: 🧀 #3 TOP CHEDDAR)">
+                                </div>
+                            </div>
                         </div>
 
                         <button type="submit" class="btn-primary" style="margin-top: 1.5rem;">
@@ -771,6 +1085,7 @@
     <!-- Scripts de la Consola Admin -->
     <script src="js/products.js"></script>
     <script src="js/admin-db-config.js"></script>
+    <script src="js/king-offline-cache.js"></script>
     <script src="js/fcm-manager.js"></script>
     <script src="js/admin.js"></script>
 </body>

@@ -15,8 +15,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }).catch(e => console.warn('[TheKing] Banners Firebase fallido, usando locales', e));
 
+        // ⚡ CARGA ULTRA-RÁPIDA DESDE MEMORIA LOCAL (INDEXEDDB)
+        if (window.KingOfflineCache) {
+            window.KingOfflineCache.getLocalProducts().then(localProds => {
+                if (localProds && localProds.length > 0) {
+                    console.log('⚡ [TheKing FastBoot] Renderizando carta desde memoria local en 0.05s!');
+                    PRODUCTS = localProds;
+                    refreshActiveCategoryUI();
+                }
+            });
+        }
+
         // Cargar productos en background
         window.kingDB.initialLoadProducts().then(() => {
+            if (window.KingOfflineCache && Array.isArray(PRODUCTS)) {
+                window.KingOfflineCache.saveProducts(PRODUCTS);
+            }
             refreshActiveCategoryUI();
         }).catch(
             e => console.warn('[TheKing] Productos Firebase fallidos, usando locales', e)
@@ -25,6 +39,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         // ⚡ ESCUCHADOR EN TIEMPO REAL DE PRODUCTOS: actualiza el celular si la secretaria edita en el admin
         window.kingDB.listenProducts((newProducts) => {
             console.log('⚡ [TheKing Realtime] Productos actualizados en vivo desde Firebase!');
+            if (window.KingOfflineCache && Array.isArray(newProducts)) {
+                window.KingOfflineCache.saveProducts(newProducts);
+            }
+            PRODUCTS = newProducts;
             refreshActiveCategoryUI();
         });
 
@@ -164,7 +182,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Actualiza la vista previa del mapa con OpenStreetMap y enlace directo a Google Maps
+    // Actualiza la vista previa del mapa con el Mundo The King (Castillos) y enlace a Google Maps
     function updateMapPreview(lat, lon, labelText) {
         if (!lat || !lon) return;
         currentLat = lat;
@@ -174,27 +192,31 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (mapPreviewLink) {
             mapPreviewLink.href = mapsUrl;
         }
-        if (mapPreviewIframe) {
-            const delta = 0.005;
-            const bbox = `${lon - delta}%2C${lat - delta}%2C${lon + delta}%2C${lat + delta}`;
-            mapPreviewIframe.src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}`;
-        }
         if (mapPreviewContainer) {
             mapPreviewContainer.style.display = 'block';
         }
         const titleSpan = document.getElementById('map-preview-title');
         if (titleSpan && labelText) {
-            titleSpan.innerHTML = `<i class="ri-map-pin-2-fill" style="color: var(--accent-color);"></i> ${labelText}`;
+            titleSpan.innerHTML = `<i class="ri-castle-fill" style="color: var(--accent-color);"></i> ${labelText}`;
+        }
+
+        const worldDiv = document.getElementById('map-preview-world');
+        if (worldDiv && window.TheKingMapEngine) {
+            window.TheKingMapEngine.renderCartWorldPreview('map-preview-world', lat, lon, labelText);
+        } else if (mapPreviewIframe) {
+            const delta = 0.005;
+            const bbox = `${lon - delta}%2C${lat - delta}%2C${lon + delta}%2C${lat + delta}`;
+            mapPreviewIframe.src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat}%2C${lon}`;
         }
     }
 
-    // GPS: Método 1 de cálculo de envío (máxima prioridad)
+    // GPS: Método 1 de cálculo de envío (máxima prioridad, 2 etapas sin cuelgues)
     function requestGpsLocation(isFromForm = false) {
         if (!navigator.geolocation) {
             showToast("Por favor, activá el GPS de tu celular para sincronizar 📍");
             return;
         }
-        showToast("📍 Obteniendo ubicación GPS precisa...");
+        showToast("📍 Obteniendo ubicación GPS rápida...");
 
         const gpsBtn = document.getElementById('form-gps-btn');
         if (gpsBtn) {
@@ -202,76 +224,63 @@ document.addEventListener('DOMContentLoaded', async () => {
             gpsBtn.innerHTML = '<i class="ri-loader-4-line ri-spin"></i><span>...</span>';
         }
 
-        navigator.geolocation.getCurrentPosition(
-            async (position) => {
-                if (gpsBtn) {
-                    gpsBtn.disabled = false;
-                    gpsBtn.innerHTML = '<i class="ri-check-line"></i><span>Listo</span>';
-                    setTimeout(() => {
-                        gpsBtn.innerHTML = '<i class="ri-crosshair-2-fill" style="font-size: 1.15rem;"></i><span>GPS</span>';
-                    }, 3000);
-                }
-
-                const lat = position.coords.latitude;
-                const lon = position.coords.longitude;
-                currentLat = lat;
-                currentLon = lon;
-                mapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
-
-                // Calcular distancia y costo de envío via GPS (Haversine)
-                const km = haversineKm(lat, lon, LOCAL_LAT, LOCAL_LON);
-                setDeliveryCost(priceByKm(km), 'gps', `📡 GPS · ${km.toFixed(1)} km desde el local`);
-
-                // Intentar geocodificación inversa para nombre de calle
-                let friendlyAddr = `Ubicación GPS (${lat.toFixed(5)}, ${lon.toFixed(5)})`;
-                try {
-                    const revRes = await fetch(
-                        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`,
-                        { headers: { 'Accept-Language': 'es' } }
-                    );
-                    if (revRes.ok) {
-                        const revData = await revRes.json();
-                        if (revData && revData.address) {
-                            const road = revData.address.road || revData.address.pedestrian || '';
-                            const num = revData.address.house_number || '';
-                            const sub = revData.address.neighbourhood || revData.address.suburb || revData.address.city_district || '';
-                            if (road) {
-                                friendlyAddr = `${road}${num ? ' ' + num : ''}${sub ? ' (' + sub + ')' : ''} [GPS Detectado]`;
-                            }
-                        }
-                    }
-                } catch (err) {
-                    console.warn('Reverse geocode error:', err);
-                }
-
-                customerAddress.value = friendlyAddr;
-                updateMapPreview(lat, lon, `GPS Sincronizado (${km.toFixed(1)} km)`);
-                showToast(`✅ GPS sincronizado · Envío: $${priceByKm(km).toLocaleString('es-AR')}`);
-
-                // 🏰 Guardado automático de Palacio Real (Google / WhatsApp / Local)
-                if (typeof window.saveKingPalacioReal === 'function') {
-                    window.saveKingPalacioReal(friendlyAddr);
-                }
-            },
-            (error) => {
-                if (gpsBtn) {
-                    gpsBtn.disabled = false;
+        const handleSuccess = ({ lat, lon, friendlyAddr }) => {
+            if (gpsBtn) {
+                gpsBtn.disabled = false;
+                gpsBtn.innerHTML = '<i class="ri-check-line"></i><span>Listo</span>';
+                setTimeout(() => {
                     gpsBtn.innerHTML = '<i class="ri-crosshair-2-fill" style="font-size: 1.15rem;"></i><span>GPS</span>';
-                }
-                console.error('Error GPS code:', error.code, error.message);
-                if (error.code === 1) {
-                    showToast('⚠️ Permiso de GPS denegado. Permití la ubicación en los ajustes del navegador.');
-                } else if (error.code === 2) {
-                    showToast('📡 GPS no disponible ahora. Activá la ubicación de tu celular.');
-                } else if (error.code === 3) {
-                    showToast('⏱️ Tiempo agotado buscando GPS. Probá de nuevo o escribí tu dirección.');
-                } else {
-                    showToast('❌ No pudimos obtener tu ubicación. Escribí tu dirección manualmente.');
-                }
-                if (!deliveryMethod) showZoneSelector(true);
-            },
-            { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
-        );
+                }, 3000);
+            }
+
+            currentLat = lat;
+            currentLon = lon;
+            mapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lon}`;
+
+            const km = haversineKm(lat, lon, LOCAL_LAT, LOCAL_LON);
+            setDeliveryCost(priceByKm(km), 'gps', `📡 GPS · ${km.toFixed(1)} km desde el local`);
+
+            const displayAddr = `${friendlyAddr} [GPS Detectado]`;
+            customerAddress.value = displayAddr;
+            updateMapPreview(lat, lon, `🏰 Tu Palacio (${km.toFixed(1)} km)`);
+            showToast(`✅ GPS sincronizado · Envío: $${priceByKm(km).toLocaleString('es-AR')}`);
+
+            if (typeof window.saveKingPalacioReal === 'function') {
+                window.saveKingPalacioReal(displayAddr);
+            }
+        };
+
+        const handleError = (error) => {
+            if (gpsBtn) {
+                gpsBtn.disabled = false;
+                gpsBtn.innerHTML = '<i class="ri-crosshair-2-fill" style="font-size: 1.15rem;"></i><span>GPS</span>';
+            }
+            console.error('Error GPS code:', error.code, error.message);
+            if (error.code === 1) {
+                showToast('⚠️ Permiso de GPS denegado. Permití la ubicación en los ajustes del navegador.');
+            } else if (error.code === 2) {
+                showToast('📡 GPS no disponible ahora. Activá la ubicación de tu celular.');
+            } else if (error.code === 3) {
+                showToast('⏱️ Tiempo agotado buscando GPS. Escribí tu calle o barrio y te ubicamos al instante.');
+            } else {
+                showToast('❌ No pudimos obtener tu ubicación. Escribí tu dirección manualmente.');
+            }
+            if (!deliveryMethod) showZoneSelector(true);
+        };
+
+        if (window.TheKingMapEngine && typeof window.TheKingMapEngine.requestFastGps === 'function') {
+            window.TheKingMapEngine.requestFastGps(handleSuccess, handleError);
+        } else {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => handleSuccess({
+                    lat: pos.coords.latitude,
+                    lon: pos.coords.longitude,
+                    friendlyAddr: `Ubicación GPS (${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)})`
+                }),
+                handleError,
+                { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
+            );
+        }
     }
 
     menuGpsBtn.addEventListener('click', () => {
@@ -428,14 +437,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 window.saveKingPalacioReal(direccion);
             }
 
-            // Si OSM no obtuvo coordenadas exactas pero hay texto, mostrar mapa general de Corrientes
+            // Si no se obtuvieron coordenadas exactas aún, mostrar Mundo The King centrado en Corrientes
             if (!currentLat && mapPreviewContainer) {
-                mapPreviewContainer.style.display = 'block';
-                if (mapPreviewIframe && !mapPreviewIframe.src) {
-                    mapPreviewIframe.src = `https://www.openstreetmap.org/export/embed.html?bbox=-58.85%2C-27.52%2C-58.75%2C-27.44&layer=mapnik`;
-                }
+                updateMapPreview(LOCAL_LAT, LOCAL_LON, 'Mundo The King — Corrientes');
             }
-        }, 800);
+        }, 550);
     });
 
     // 🏰 Guardar Palacio Real inmediatamente al salir del campo o cambiarlo
@@ -720,13 +726,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     function addToCart(product) {
         const existingItem = cart.find(item => item.id === product.id);
         if (existingItem) {
-            existingItem.quantity += 1;
+            existingItem.quantity += (product.quantity || 1);
         } else {
             cart.push(product);
         }
         localStorage.setItem('king_cart', JSON.stringify(cart));
         updateCartUI();
     }
+    window.TheKingAddToCart = addToCart;
+    window.TheKingOpenCart = () => cartModal.classList.add('open');
 
     function changeQuantity(id, delta) {
         const item = cart.find(i => i.id === id);
@@ -886,11 +894,24 @@ document.addEventListener('DOMContentLoaded', async () => {
         updateCartUI();
     }
 
-    /** Método 2: Intenta matchear por barrio o geocodificar la dirección */
+    /** Método 2: Resolución instantánea local (559 castillos GPS) + OSM con timeout 3.5s */
     async function tryOsmGeocoding(direccion) {
         if (deliveryMethod === 'gps') return; // GPS tiene prioridad absoluta
 
         const dirLower = direccion.toLowerCase();
+
+        // 0. Resolución instantánea offline contra los 559 castillos reales y barrios de Corrientes
+        if (window.TheKingMapEngine && typeof window.TheKingMapEngine.resolveLocalCorrientesAddress === 'function') {
+            const localHit = window.TheKingMapEngine.resolveLocalCorrientesAddress(direccion);
+            if (localHit) {
+                updateMapPreview(localHit.lat, localHit.lon, `🏰 ${localHit.barrio}`);
+                const km = haversineKm(localHit.lat, localHit.lon, LOCAL_LAT, LOCAL_LON);
+                if (deliveryMethod !== 'zone_auto' && deliveryMethod !== 'zone') {
+                    setDeliveryCost(priceByKm(km), 'osm', `🏰 ${localHit.barrio} · ${km.toFixed(1)} km`);
+                }
+                if (localHit.exact || localHit.source === 'barrio_corrientes') return;
+            }
+        }
 
         // 1. Detección Híbrida Inteligente por Palabras Clave de Barrio
         for (const zone of DELIVERY_ZONES) {
@@ -900,29 +921,30 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
         }
 
-        // 2. Consultar OpenStreetMap por GPS aproximado
+        // 2. Consultar OpenStreetMap con AbortController (timeout 3.5s para no colgar nunca)
         try {
+            const ctrl = new AbortController();
+            const timer = setTimeout(() => ctrl.abort(), 3500);
             const query = encodeURIComponent(`${direccion}, Corrientes, Argentina`);
             const res = await fetch(
                 `https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1`,
-                { headers: { 'Accept-Language': 'es' } }
+                { headers: { 'Accept-Language': 'es' }, signal: ctrl.signal }
             );
+            clearTimeout(timer);
             if (!res.ok) throw new Error('OSM falló');
             const data = await res.json();
             if (data && data.length > 0) {
                 const lat = parseFloat(data[0].lat);
                 const lon = parseFloat(data[0].lon);
-                updateMapPreview(lat, lon, 'Destino localizado');
+                updateMapPreview(lat, lon, '🏰 Destino localizado');
                 const km = haversineKm(lat, lon, LOCAL_LAT, LOCAL_LON);
                 if (deliveryMethod !== 'zone_auto' && deliveryMethod !== 'zone') {
                     setDeliveryCost(priceByKm(km), 'osm', `📍 Automático · ${km.toFixed(1)} km`);
                 }
             } else {
-                // Dirección no encontrada → activar selector manual (Método 3)
                 if (!deliveryMethod) showZoneSelector(true);
             }
         } catch (e) {
-            // Sin señal o error de red → activar selector manual (Método 3)
             if (!deliveryMethod) showZoneSelector(true);
         }
     }
@@ -1125,6 +1147,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 phoneWhatsApp = whatsappNumber;
                 if (window.kingDB) window.kingDB._phoneWhatsApp = whatsappNumber;
             }
+        }
+        // Actualizar Carrusel de Promos VIP dinámicamente si vienen en banners
+        if (banners.vipPromos && Array.isArray(banners.vipPromos) && typeof window.renderVipPromos === 'function') {
+            window.renderVipPromos(banners.vipPromos);
+            try { localStorage.setItem('king_vip_promos_cache', JSON.stringify(banners.vipPromos)); } catch(e){}
         }
     }
 

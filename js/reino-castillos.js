@@ -766,8 +766,13 @@
             return { lat: Number(user.lat), lon: Number(user.lon) };
         }
 
-        // 2. Si tiene domicilio / Palacio Real que mencione barrios conocidos de Corrientes
-        const addr = (user?.palacioReal || user?.address || localStorage.getItem('king_customer_address') || '').toLowerCase();
+        // 2. Si tiene domicilio / Palacio Real que coincida con direcciones o barrios conocidos
+        const rawAddr = user?.palacioReal || user?.address || localStorage.getItem('king_customer_address') || '';
+        if (rawAddr && window.TheKingMapEngine) {
+            const resolved = window.TheKingMapEngine.resolveLocalCorrientesAddress(rawAddr);
+            if (resolved) return { lat: resolved.lat, lon: resolved.lon, matchedBarrio: resolved.barrio };
+        }
+        const addr = rawAddr.toLowerCase();
         if (addr) {
             if (addr.includes('laguna seca')) return { lat: -27.4862, lon: -58.8040, matchedBarrio: 'Laguna Seca' };
             if (addr.includes('mil viv') || addr.includes('1000')) return { lat: -27.4819, lon: -58.8270, matchedBarrio: '1000 Viviendas' };
@@ -785,6 +790,8 @@
         return null;
     }
 
+    let modalCastillosController = null;
+
     // --- INICIALIZAR MAPA LEAFLET ---
     function renderReinoLeafletMap(containerId = 'reino-leaflet-map') {
         const container = document.getElementById(containerId);
@@ -800,31 +807,39 @@
             return;
         }
 
-        // Si ya existe el mapa, recalcular tamaño y centrar
+        // Si ya existe el mapa, recalcular tamaño y refrescar viewport
         if (leafletMapInstance) {
             setTimeout(() => {
                 try {
                     leafletMapInstance.invalidateSize();
+                    if (modalCastillosController) modalCastillosController.refresh();
                 } catch (e) {}
-            }, 150);
+            }, 120);
             return;
         }
 
-        // Crear mapa centrado en Corrientes Capital
-        leafletMapInstance = L.map(containerId, {
-            zoomControl: true,
-            attributionControl: false
-        }).setView([COORDS_MATRIZ.lat, COORDS_MATRIZ.lon], 13);
-
-        // Capa Esri / CartoDB Street
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-            maxZoom: 19,
-            attribution: '© Esri & OpenStreetMap'
-        }).addTo(leafletMapInstance);
+        // Crear mapa unificado Mundo The King centrado en Corrientes Capital
+        if (window.TheKingMapEngine) {
+            leafletMapInstance = window.TheKingMapEngine.createTheKingMap(containerId, {
+                center: [COORDS_MATRIZ.lat, COORDS_MATRIZ.lon],
+                zoom: 13,
+                zoomControl: true
+            });
+        } else {
+            leafletMapInstance = L.map(containerId, {
+                zoomControl: true,
+                attributionControl: false,
+                preferCanvas: true
+            }).setView([COORDS_MATRIZ.lat, COORDS_MATRIZ.lon], 13);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: '© Esri & OpenStreetMap'
+            }).addTo(leafletMapInstance);
+        }
 
         markersLayerGroup = L.layerGroup().addTo(leafletMapInstance);
 
-        // Pintar todos los castillos del banco de datos
+        // Pintar todos los castillos del banco de datos con viewport culling
         poblarMarcadoresCastillos();
     }
 
@@ -833,119 +848,19 @@
         if (!leafletMapInstance || !markersLayerGroup) return;
         markersLayerGroup.clearLayers();
 
-        // 1. Castillos del Reino (Barrios de Corrientes)
-        BANCO_CASTILLOS_CORRIENTES.forEach((c) => {
-            const svgIconHtml = getCastilloSVG(c.nivel, { size: c.tipo === 'matriz' ? 44 : 36, animated: false });
-            const customIcon = L.divIcon({
-                className: 'reino-div-icon',
-                html: `
-                    <div class="reino-marker-container">
-                        ${svgIconHtml}
-                        <div class="reino-marker-label" style="border-color:${c.tipo === 'matriz' ? '#ffd700' : '#ffb703'}">
-                            ${c.tipo === 'matriz' ? '👑 MATRIZ THE KING' : c.nombre.split(' ')[0] + ' ' + c.barrio}
-                        </div>
-                    </div>
-                `,
-                iconSize: [60, 60],
-                iconAnchor: [30, 48],
-                popupAnchor: [0, -48]
-            });
-
-            const marker = L.marker([c.lat, c.lon], { icon: customIcon });
-
-            const popupContent = `
-                <div style="font-family:'Outfit',sans-serif; color:#fff; min-width:210px; padding:4px;">
-                    <div style="display:flex; align-items:center; gap:8px; border-bottom:1px solid rgba(255,255,255,0.15); padding-bottom:6px; margin-bottom:8px;">
-                        ${getCastilloSVG(c.nivel, { size: 36, animated: false })}
-                        <div>
-                            <strong style="color:#ffb703; font-size:0.95rem; display:block;">${c.nombre}</strong>
-                            <span style="font-size:0.75rem; color:#aaa;">📍 Barrio ${c.barrio}</span>
-                        </div>
-                    </div>
-                    <div style="font-size:0.78rem; color:#e2e8f0; margin-bottom:6px;">
-                        ${c.descripcion}
-                    </div>
-                    <div style="background:rgba(255,183,3,0.1); border-radius:8px; padding:6px; font-size:0.74rem; display:flex; justify-content:space-between;">
-                        <span>👑 <strong>${c.coronas}</strong> Coronas</span>
-                        <span>🍔 <strong>${c.pedidos}</strong> Pedidos</span>
-                    </div>
-                    <div style="margin-top:8px; text-align:center;">
-                        <button type="button" onclick="window.ReinoCastillos.pedirDesdeCastillo('${c.barrio}')" style="background:#ffb703; color:#12101e; border:none; border-radius:12px; padding:5px 12px; font-size:0.75rem; font-weight:800; cursor:pointer; width:100%;">
-                            🍔 ¡Pedir en esta Zona!
-                        </button>
-                    </div>
-                </div>
-            `;
-
-            marker.bindPopup(popupContent, {
-                className: 'reino-dark-popup',
-                maxWidth: 280
-            });
-
-            markersLayerGroup.addLayer(marker);
-        });
-
-        // 1.b. 🏰 Castillos Reales de Clientes Auténticos en Barrios de Corrientes
         const castillosClientes = (window.CASTILLOS_CLIENTES_CORRIENTES && Array.isArray(window.CASTILLOS_CLIENTES_CORRIENTES))
             ? window.CASTILLOS_CLIENTES_CORRIENTES
             : [];
 
-        castillosClientes.forEach((c) => {
-            const svgIconHtml = getCastilloSVG(c.nivel, { size: 24, animated: false });
-            const customIcon = L.divIcon({
-                className: 'reino-div-icon reino-cliente-icon',
-                html: `
-                    <div class="reino-marker-container" style="filter: drop-shadow(0 0 6px rgba(56,189,248,0.6));">
-                        ${svgIconHtml}
-                    </div>
-                `,
-                iconSize: [26, 26],
-                iconAnchor: [13, 13],
-                popupAnchor: [0, -14]
-            });
-
-            const marker = L.marker([c.lat, c.lon], { icon: customIcon });
-
-            marker.bindTooltip(`🏰 <strong>${c.nombre}</strong><br><span style="color:#ffd700;">${c.soberano}</span>`, {
-                direction: 'top',
-                className: 'reino-clean-tooltip',
-                offset: [0, -12]
-            });
-
-            const popupContent = `
-                <div style="font-family:'Outfit',sans-serif; color:#fff; min-width:210px; padding:4px;">
-                    <div style="display:flex; align-items:center; gap:8px; border-bottom:1px solid rgba(255,255,255,0.15); padding-bottom:6px; margin-bottom:8px;">
-                        ${getCastilloSVG(c.nivel, { size: 30, animated: false })}
-                        <div>
-                            <strong style="color:#38bdf8; font-size:0.88rem; display:block;">${c.nombre}</strong>
-                            <span style="font-size:0.72rem; color:#aaa;">📍 ${c.direccion}</span>
-                        </div>
-                    </div>
-                    <div style="font-size:0.75rem; color:#e2e8f0; margin-bottom:6px;">
-                        🛡️ <strong>Soberano:</strong> ${c.soberano}
-                    </div>
-                    <div style="background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.25); border-radius:8px; padding:5px 8px; font-size:0.72rem; display:flex; justify-content:space-between; margin-bottom:8px;">
-                        <span>👑 <strong>${c.coronas}</strong> Coronas</span>
-                        <span>⭐ Nivel <strong>${c.nivel}</strong></span>
-                    </div>
-                    <div style="display:flex; gap:6px;">
-                        <button type="button" onclick="window.ColiseoRey ? window.ColiseoRey.abrirColiseo() : alert('Coliseo')" style="flex:1; background:linear-gradient(135deg, #ef233c, #b5179e); color:#fff; border:none; border-radius:8px; padding:6px; font-size:0.72rem; font-weight:800; cursor:pointer;">
-                            ⚔️ Desafiar
-                        </button>
-                        <button type="button" onclick="window.ReinoCastillos.pedirDesdeCastillo('${c.barrio}')" style="flex:1; background:linear-gradient(135deg, #38bdf8, #0284c7); color:#000; border:none; border-radius:8px; padding:6px; font-size:0.72rem; font-weight:800; cursor:pointer;">
-                            🍔 Pedir
-                        </button>
-                    </div>
-                </div>
-            `;
-
-            marker.bindPopup(popupContent, {
-                className: 'reino-dark-popup',
-                maxWidth: 260
-            });
-
-            markersLayerGroup.addLayer(marker);
-        });
+        if (window.TheKingMapEngine && !modalCastillosController) {
+            modalCastillosController = window.TheKingMapEngine.mountCastillosLayer(
+                leafletMapInstance,
+                castillosClientes,
+                BANCO_CASTILLOS_CORRIENTES
+            );
+        } else if (modalCastillosController) {
+            modalCastillosController.refresh();
+        }
 
         // 2. Castillo / Palacio Real del Usuario Logueado (Si existe)
         const currentUser = (typeof window.KingAuth !== 'undefined' && window.KingAuth.getCurrentKingUser) 
@@ -957,21 +872,14 @@
         const userName = (currentUser && currentUser.name) ? currentUser.name : 'Monarca Soberano';
 
         if (userCoords && typeof userCoords.lat === 'number' && typeof userCoords.lon === 'number') {
-            const userCastleSVG = getCastilloSVG(userLevelInfo.nivel, { size: 48, animated: true });
-            const userIcon = L.divIcon({
-                className: 'reino-div-icon',
-                html: `
-                    <div class="reino-marker-container reino-marker-palacio-user">
-                        ${userCastleSVG}
-                        <div class="reino-marker-label">
-                            🏰 TU PALACIO (Nv. ${userLevelInfo.nivel})
-                        </div>
-                    </div>
-                `,
-                iconSize: [64, 64],
-                iconAnchor: [32, 52],
-                popupAnchor: [0, -52]
-            });
+            const userIcon = window.TheKingMapEngine
+                ? window.TheKingMapEngine.getCastleIcon(userLevelInfo.nivel, 'palacio')
+                : L.divIcon({
+                    className: 'reino-div-icon',
+                    html: `<div class="reino-marker-container reino-marker-palacio-user">${getCastilloSVG(userLevelInfo.nivel, { size: 42, animated: false })}</div>`,
+                    iconSize: [44, 44],
+                    iconAnchor: [22, 22]
+                });
 
             userPalacioMarker = L.marker([userCoords.lat, userCoords.lon], { icon: userIcon, zIndexOffset: 2000 });
 
@@ -1315,51 +1223,38 @@
 
     // --- SINCRONIZAR UBICACIÓN GPS DEL USUARIO CON SU PALACIO ---
     function syncUserGpsPalacio() {
-        if (!navigator.geolocation) {
-            alert('⚠️ La geolocalización no está soportada por tu navegador.');
-            return;
-        }
-
         const btn = document.getElementById('reino-btn-sync-gps');
         if (btn) btn.innerHTML = '⌛ Obteniendo GPS...';
 
-        navigator.geolocation.getCurrentPosition(
-            (pos) => {
-                const lat = pos.coords.latitude;
-                const lon = pos.coords.longitude;
-                const coordsObj = { lat, lon };
-
-                // Guardar en localStorage
-                try {
-                    localStorage.setItem('king_customer_coords', JSON.stringify(coordsObj));
-                } catch (e) {}
-
-                // Guardar en sesión de auth si existe
-                if (typeof window.saveKingPalacioReal === 'function') {
-                    window.saveKingPalacioReal(`Palacio Real GPS (${lat.toFixed(4)}, ${lon.toFixed(4)})`);
-                }
-
-                if (btn) btn.innerHTML = '✅ ¡Palacio Ubicado!';
-
-                // Refrescar mapa
-                if (markersLayerGroup) {
-                    poblarMarcadoresCastillos();
-                }
-                if (leafletMapInstance) {
-                    leafletMapInstance.setView([lat, lon], 15);
-                }
-
-                setTimeout(() => {
-                    if (btn) btn.innerHTML = '📡 Fijar mi Palacio con GPS';
-                }, 3000);
-            },
-            (err) => {
-                console.warn('[ReinoCastillos] Error GPS:', err);
+        const onOk = ({ lat, lon, friendlyAddr }) => {
+            if (typeof window.saveKingPalacioReal === 'function') {
+                window.saveKingPalacioReal(friendlyAddr || `Palacio Real GPS (${lat.toFixed(4)}, ${lon.toFixed(4)})`);
+            }
+            if (btn) btn.innerHTML = '✅ ¡Palacio Ubicado!';
+            if (markersLayerGroup) poblarMarcadoresCastillos();
+            if (leafletMapInstance) leafletMapInstance.setView([lat, lon], 15);
+            setTimeout(() => {
                 if (btn) btn.innerHTML = '📡 Fijar mi Palacio con GPS';
-                alert('⚠️ No se pudo obtener la señal GPS. Podés escribir tu barrio o calle en Mi Cuenta para posicionar tu palacio.');
-            },
-            { enableHighAccuracy: true, timeout: 8000 }
-        );
+            }, 3000);
+        };
+
+        const onFail = (err) => {
+            console.warn('[ReinoCastillos] Error GPS:', err);
+            if (btn) btn.innerHTML = '📡 Fijar mi Palacio con GPS';
+            alert('⚠️ No se pudo obtener la señal GPS. Podés escribir tu barrio o calle en Mi Cuenta para posicionar tu palacio.');
+        };
+
+        if (window.TheKingMapEngine) {
+            window.TheKingMapEngine.requestFastGps(onOk, onFail);
+        } else if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (pos) => onOk({ lat: pos.coords.latitude, lon: pos.coords.longitude, friendlyAddr: '' }),
+                onFail,
+                { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
+            );
+        } else {
+            onFail({ code: 0 });
+        }
     }
 
     // --- GENERAR INSIGNIA VISUAL PARA EL MENÚ DE USUARIO (#king-user-dropdown) ---

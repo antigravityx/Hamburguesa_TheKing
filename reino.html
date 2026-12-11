@@ -261,12 +261,16 @@
                 <span style="font-size: 1.4rem; filter: drop-shadow(0 0 8px #ffd700);">👑</span>
                 <div>
                     <h1 class="reino-brand-title">THE KING REINO</h1>
-                    <p class="reino-brand-sub">283 Castillos Soberanos en Corrientes</p>
+                    <p class="reino-brand-sub" id="reino-brand-sub-count">Castillos Soberanos en Corrientes</p>
                 </div>
             </a>
         </div>
 
         <nav class="reino-nav-actions">
+            <button class="reino-btn-action" id="btn-gps-reino" title="Ubicar mi Palacio por GPS">
+                <i class="ri-crosshair-2-fill" style="color:#38bdf8;"></i>
+                <span>Mi GPS</span>
+            </button>
             <button class="reino-btn-action" id="btn-open-rankings" title="Tabla de Honor de Barrios">
                 <i class="ri-trophy-fill" style="color:#ffd700;"></i>
                 <span>Rankings</span>
@@ -284,7 +288,7 @@
 
     <!-- BARRA INFERIOR DE BARRIOS -->
     <nav class="reino-barrios-scroll" id="barrios-nav">
-        <button class="barrio-pill active" data-barrio="todos">🏰 Todos los Castillos (283)</button>
+        <button class="barrio-pill active" data-barrio="todos" id="pill-todos-count">🏰 Todos los Castillos</button>
         <button class="barrio-pill" data-barrio="Laguna Seca">Laguna Seca</button>
         <button class="barrio-pill" data-barrio="1000 Viviendas">1000 Viviendas</button>
         <button class="barrio-pill" data-barrio="Centro">Centro Histórico</button>
@@ -319,35 +323,30 @@
     <!-- SCRIPTS -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="js/king-map-engine.js"></script>
     <script src="js/castillos-clientes-data.js"></script>
     <script src="js/reino-castillos.js"></script>
     <script src="js/coliseo-espera.js"></script>
 
     <script>
         // ═══════════════════════════════════════════════════════════
-        //  INICIALIZACIÓN DEL MAPA FULLSCREEN DEL REINO
+        //  INICIALIZACIÓN DEL MAPA FULLSCREEN DEL REINO (CERO LAG)
         // ═══════════════════════════════════════════════════════════
         document.addEventListener('DOMContentLoaded', () => {
-            const map = L.map('reino-map-fullscreen', {
-                center: [-27.4690, -58.8250],
+            const Engine = window.TheKingMapEngine;
+            const map = Engine.createTheKingMap('reino-map-fullscreen', {
+                center: [-27.4660, -58.8050],
                 zoom: 13,
                 minZoom: 12,
-                maxZoom: 18,
-                zoomControl: false
+                maxZoom: 19,
+                zoomControl: false,
+                attributionControl: true
             });
 
-            // Controles de zoom abajo a la derecha
             L.control.zoom({ position: 'bottomright' }).addTo(map);
 
-            // Capa de Mapa Esri World Street con Filtro Dark Cyber (100% Gratuita, Sin API Key, Sólida)
-            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-                attribution: '&copy; The King Burger &copy; Esri & OpenStreetMap',
-                maxZoom: 19
-            }).addTo(map);
-
-            const markersGroup = L.layerGroup().addTo(map);
             const centroCoords = {
-                'todos': [-27.4690, -58.8250, 13],
+                'todos': [-27.4660, -58.8050, 13],
                 'Laguna Seca': [-27.4855, -58.8055, 15],
                 '1000 Viviendas': [-27.4912, -58.8245, 15],
                 'Centro': [-27.4680, -58.8340, 15],
@@ -363,94 +362,57 @@
                 'Pirayui': [-27.5100, -58.7900, 15]
             };
 
-            // 1. POBLAR CASTILLOS DE CLIENTES
             const castillos = (window.CASTILLOS_CLIENTES_CORRIENTES && Array.isArray(window.CASTILLOS_CLIENTES_CORRIENTES))
                 ? window.CASTILLOS_CLIENTES_CORRIENTES
                 : [];
+            const baseCastillos = (window.ReinoCastillos && window.ReinoCastillos.getCastillos)
+                ? window.ReinoCastillos.getCastillos().filter(c => c.tipo !== 'cliente')
+                : [];
 
-            castillos.forEach((c) => {
-                const markerIcon = L.divIcon({
-                    className: 'reino-cliente-dot',
-                    html: `
-                        <div style="width:28px; height:28px; display:flex; align-items:center; justify-content:center; background:rgba(15,23,42,0.85); border:2px solid #38bdf8; border-radius:50%; box-shadow:0 0 10px rgba(56,189,248,0.5); cursor:pointer;">
-                            <span style="font-size:14px;">🏰</span>
-                        </div>
-                    `,
-                    iconSize: [28, 28],
-                    iconAnchor: [14, 14],
-                    popupAnchor: [0, -16]
-                });
+            const totalCastillos = castillos.length + baseCastillos.length;
+            const subEl = document.getElementById('reino-brand-sub-count');
+            const pillTodos = document.getElementById('pill-todos-count');
+            if (subEl) subEl.textContent = `${totalCastillos} Castillos GPS Reales en Corrientes`;
+            if (pillTodos) pillTodos.textContent = `🏰 Todos los Castillos (${totalCastillos})`;
 
-                const m = L.marker([c.lat, c.lon], { icon: markerIcon });
+            // Montaje optimizado con viewport culling e iconos SVG cacheados
+            Engine.mountCastillosLayer(map, castillos, baseCastillos);
 
-                m.bindTooltip(`🏰 <strong>${c.nombre}</strong><br><span style="color:#ffd700;">${c.soberano}</span>`, {
-                    direction: 'top',
-                    className: 'reino-clean-tooltip',
-                    offset: [0, -14]
-                });
+            // GPS del usuario en el Mapa Fullscreen
+            let userGpsMarker = null;
+            function showUserPalacioPin(lat, lon, label) {
+                if (userGpsMarker) map.removeLayer(userGpsMarker);
+                userGpsMarker = L.marker([lat, lon], {
+                    icon: Engine.getCastleIcon(4, 'palacio'),
+                    zIndexOffset: 2500
+                }).addTo(map).bindPopup(`<strong>🏰 Tu Palacio Real (GPS)</strong><br><span style="font-size:0.78rem;color:#cbd5e1;">${label || 'Corrientes Capital'}</span>`);
+            }
 
-                const popupHtml = `
-                    <div style="font-family:'Outfit',sans-serif; min-width:210px; padding:4px;">
-                        <div style="display:flex; align-items:center; gap:8px; border-bottom:1px solid rgba(255,215,0,0.3); padding-bottom:6px; margin-bottom:8px;">
-                            <span style="font-size:1.6rem;">🏰</span>
-                            <div>
-                                <strong style="color:#ffd700; font-size:0.95rem; display:block;">${c.nombre}</strong>
-                                <span style="font-size:0.75rem; color:#aaa;">📍 ${c.barrio}</span>
-                            </div>
-                        </div>
-                        <div style="font-size:0.78rem; color:#e2e8f0; margin-bottom:6px;">
-                            👑 <strong>Soberano:</strong> ${c.soberano}
-                        </div>
-                        <div style="background:rgba(255,215,0,0.1); border-radius:8px; padding:5px 8px; font-size:0.72rem; display:flex; justify-content:space-between; margin-bottom:8px;">
-                            <span>⭐ Nivel <strong>${c.nivel}</strong></span>
-                            <span>👑 <strong>${c.coronas}</strong> Coronas</span>
-                        </div>
-                        <div style="display:flex; gap:6px;">
-                            <button onclick="window.ColiseoRey ? window.ColiseoRey.abrirColiseo() : alert('Coliseo cargando...')" style="flex:1; background:linear-gradient(135deg, #ef233c, #b5179e); color:#fff; border:none; border-radius:8px; padding:7px; font-size:0.75rem; font-weight:800; cursor:pointer;">
-                                ⚔️ Desafiar
-                            </button>
-                            <a href="index.html#menu" style="flex:1; background:#ffd700; color:#000; text-decoration:none; text-align:center; border-radius:8px; padding:7px; font-size:0.75rem; font-weight:800;">
-                                🍔 Pedir
-                            </a>
-                        </div>
-                    </div>
-                `;
+            try {
+                const cached = JSON.parse(localStorage.getItem('king_customer_coords') || 'null');
+                if (cached && typeof cached.lat === 'number' && typeof cached.lon === 'number') {
+                    showUserPalacioPin(cached.lat, cached.lon, localStorage.getItem('king_customer_address') || 'Tu ubicación guardada');
+                }
+            } catch (e) {}
 
-                m.bindPopup(popupHtml, { maxWidth: 280 });
-                markersGroup.addLayer(m);
-            });
-
-            // 2. POBLAR BASTIONES HISTÓRICOS THE KING (Grandes con Estandarte)
-            if (window.ReinoCastillos && window.ReinoCastillos.getCastillos) {
-                const baseCastillos = window.ReinoCastillos.getCastillos().filter(c => c.tipo !== 'cliente');
-                baseCastillos.forEach((b) => {
-                    const bigIcon = L.divIcon({
-                        className: 'reino-bastion-icon',
-                        html: `
-                            <div style="position:relative; width:44px; height:44px; display:flex; align-items:center; justify-content:center; background:rgba(255,183,3,0.25); border:2px solid #ffd700; border-radius:50%; box-shadow:0 0 20px rgba(255,215,0,0.8); cursor:pointer;">
-                                <span style="font-size:22px;">👑</span>
-                                <div style="position:absolute; bottom:-16px; left:50%; transform:translateX(-50%); white-space:nowrap; background:#000; border:1px solid #ffd700; color:#ffd700; font-size:10px; font-weight:900; padding:1px 6px; border-radius:6px;">
-                                    ${b.nombre.split(' ')[0]} ${b.barrio}
-                                </div>
-                            </div>
-                        `,
-                        iconSize: [44, 44],
-                        iconAnchor: [22, 22],
-                        popupAnchor: [0, -22]
-                    });
-
-                    const bm = L.marker([b.lat, b.lon], { icon: bigIcon, zIndexOffset: 1000 });
-                    bm.bindPopup(`
-                        <div style="text-align:center; padding:6px; font-family:'Outfit',sans-serif;">
-                            <strong style="color:#ffd700; font-size:1.05rem;">👑 ${b.nombre}</strong><br>
-                            <span style="font-size:0.8rem; color:#aaa;">📍 Barrio ${b.barrio}</span><br>
-                            <p style="font-size:0.75rem; color:#ddd; margin:6px 0;">${b.descripcion}</p>
-                            <a href="index.html#menu" style="display:inline-block; background:#ffd700; color:#000; padding:6px 14px; border-radius:8px; font-weight:800; font-size:0.75rem; text-decoration:none; margin-top:4px;">
-                                🍔 Pedir en esta Zona
-                            </a>
-                        </div>
-                    `);
-                    markersGroup.addLayer(bm);
+            const btnGpsReino = document.getElementById('btn-gps-reino');
+            if (btnGpsReino) {
+                btnGpsReino.addEventListener('click', () => {
+                    const span = btnGpsReino.querySelector('span');
+                    if (span) span.textContent = 'Buscando...';
+                    Engine.requestFastGps(
+                        ({ lat, lon, friendlyAddr }) => {
+                            if (span) span.textContent = 'Mi GPS';
+                            localStorage.setItem('king_customer_address', friendlyAddr);
+                            showUserPalacioPin(lat, lon, friendlyAddr);
+                            map.flyTo([lat, lon], 16, { duration: 1 });
+                            if (userGpsMarker) userGpsMarker.openPopup();
+                        },
+                        () => {
+                            if (span) span.textContent = 'Mi GPS';
+                            alert('⚠️ Activá el permiso de ubicación GPS para ubicar tu Palacio en Corrientes.');
+                        }
+                    );
                 });
             }
 
@@ -462,7 +424,7 @@
                     const bKey = btn.dataset.barrio;
                     if (centroCoords[bKey]) {
                         const [lat, lng, zoom] = centroCoords[bKey];
-                        map.flyTo([lat, lng], zoom, { duration: 1.2, easeLinearity: 0.25 });
+                        map.flyTo([lat, lng], zoom, { duration: 1.0, easeLinearity: 0.25 });
                     }
                 });
             });

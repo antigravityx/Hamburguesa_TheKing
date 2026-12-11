@@ -1,0 +1,15 @@
+# Local Netlify folder
+.netlify/
+clientes_telegram_extraidos.json
+clientes_direcciones_reales.json
+*ChatExport*
+noctua_extractor.py
+parse_samples.py
+generar_castillos_js.py
+generar_castillos_reales.py
+limpiar_castillos.py
+trinidad_nombres_reyes.py
+.env
+*.log
+*.tmp
+__pycache__/

@@ -122,17 +122,25 @@
             return;
         }
 
-        // Crear mapa centrado en The King
-        map = L.map('map', {
-            zoomControl: true,
-            attributionControl: false
-        }).setView([LOCAL_LAT, LOCAL_LON], 14);
+        // Crear mapa unificado Mundo The King centrado en The King
+        if (window.TheKingMapEngine) {
+            map = window.TheKingMapEngine.createTheKingMap('map', {
+                center: [LOCAL_LAT, LOCAL_LON],
+                zoom: 14,
+                zoomControl: true
+            });
+        } else {
+            map = L.map('map', {
+                zoomControl: true,
+                attributionControl: false,
+                preferCanvas: true
+            }).setView([LOCAL_LAT, LOCAL_LON], 14);
 
-        // Tile layer con Esri (Rápido, libre y sin API keys)
-        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-            maxZoom: 19,
-            attribution: '© Esri & OpenStreetMap'
-        }).addTo(map);
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: '© Esri & OpenStreetMap'
+            }).addTo(map);
+        }
 
         // Capas circulares de Zonas de Delivery
         ZONES_CONFIG.slice(0, -1).reverse().forEach(zone => {
@@ -159,7 +167,7 @@
             iconAnchor: [25, 25]
         });
 
-        castilloMarker = L.marker([LOCAL_LAT, LOCAL_LON], { icon: castilloIcon })
+        castilloMarker = L.marker([LOCAL_LAT, LOCAL_LON], { icon: castilloIcon, zIndexOffset: 1500 })
             .addTo(map)
             .bindPopup(`
                 <div style="text-align:center; padding: 4px;">
@@ -169,39 +177,12 @@
                 </div>
             `);
 
-        // 1.b. Marcadores de los 270 Castillos de Clientes en el Mapa del Juego RPG
-        if (window.CASTILLOS_CLIENTES_CORRIENTES && Array.isArray(window.CASTILLOS_CLIENTES_CORRIENTES)) {
-            window.CASTILLOS_CLIENTES_CORRIENTES.forEach((c) => {
-                const clientCastilloIcon = L.divIcon({
-                    className: 'marker-cliente-castillo-container',
-                    html: `
-                        <div style="position:relative; width:26px; height:26px; display:flex; align-items:center; justify-content:center; background:rgba(15,23,42,0.85); border:2px solid #38bdf8; border-radius:50%; box-shadow:0 0 8px rgba(56,189,248,0.5); cursor:pointer;">
-                            <span style="font-size:13px;">🏰</span>
-                        </div>
-                    `,
-                    iconSize: [26, 26],
-                    iconAnchor: [13, 13],
-                    popupAnchor: [0, -14]
-                });
-
-                L.marker([c.lat, c.lon], { icon: clientCastilloIcon })
-                    .addTo(map)
-                    .bindTooltip(`🏰 <strong>${c.nombre}</strong><br><span style="color:#ffd700;">${c.soberano}</span>`, {
-                        direction: 'top',
-                        offset: [0, -12]
-                    })
-                    .bindPopup(`
-                        <div style="text-align:center; padding: 6px; font-family:'Segoe UI',sans-serif; min-width:180px; color:#fff;">
-                            <strong style="color:#38bdf8; font-size:0.95rem;">🏰 ${c.nombre}</strong><br>
-                            <span style="font-size:0.8rem; color:#fff;">📍 ${c.direccion}</span><br>
-                            <span style="font-size:0.75rem; color:#ffd700;">👑 Soberano: ${c.soberano}</span><br>
-                            <span style="font-size:0.75rem; color:#aaa;">Barrio ${c.barrio}</span><br>
-                            <div style="margin-top:6px; background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.3); border-radius:6px; padding:4px; font-size:0.75rem; color:#ffd700;">
-                                👑 <strong>${c.coronas}</strong> Coronas • ⭐ Nivel ${c.nivel}
-                            </div>
-                        </div>
-                    `);
-            });
+        // 1.b. Marcadores de Castillos GPS Reales de Clientes (Viewport Culling — 0 lag)
+        const castillosJuego = (window.CASTILLOS_CLIENTES_CORRIENTES && Array.isArray(window.CASTILLOS_CLIENTES_CORRIENTES))
+            ? window.CASTILLOS_CLIENTES_CORRIENTES
+            : [];
+        if (window.TheKingMapEngine && castillosJuego.length > 0) {
+            window.TheKingMapEngine.mountCastillosLayer(map, castillosJuego, []);
         }
 
         // 2. Marcador de Su Majestad el Rey en la Moto
