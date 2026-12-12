@@ -1,5 +1,57 @@
 document.addEventListener('DOMContentLoaded', async () => {
 
+    // Prioridad comercial: mover la sección de entretenimiento detrás del menú.
+    const menuSection = document.getElementById('menu-section');
+    if (menuSection) {
+        let entertainmentSection = document.getElementById('entertainment-section');
+        if (!entertainmentSection) {
+            entertainmentSection = document.createElement('section');
+            entertainmentSection.id = 'entertainment-section';
+            entertainmentSection.className = 'glassmorphism';
+            entertainmentSection.style.cssText = 'margin: 1.5rem 0 3rem; padding: 1.25rem; border-radius: 20px; border-color: rgba(255,183,3,0.22);';
+            entertainmentSection.innerHTML = `
+                <h2 style="text-align:center; color:#fff; font-size:1.35rem; margin-bottom:0.35rem;">Diversión TheKing</h2>
+                <p style="text-align:center; color:var(--text-muted); font-size:0.82rem; margin-bottom:0.8rem;">Después de elegir tus hamburguesas, podés explorar el Reino y sus juegos.</p>
+            `;
+            menuSection.after(entertainmentSection);
+
+            document.querySelectorAll('.hero-rpg-btn, .arcade-collapse-container').forEach(node => {
+                entertainmentSection.appendChild(node);
+            });
+        }
+    }
+
+    // Movimiento suave de categorías sin cambiar la categoría activa.
+    const categoryNav = document.querySelector('.categories');
+    if (categoryNav) {
+        let categoryMotion = 0;
+        setInterval(() => {
+            if (document.hidden) return;
+            const maxScroll = categoryNav.scrollWidth - categoryNav.clientWidth;
+            if (maxScroll <= 0) return;
+            categoryMotion = categoryMotion >= maxScroll ? 0 : categoryMotion + 120;
+            categoryNav.scrollTo({ left: categoryMotion, behavior: 'smooth' });
+        }, 2800);
+    }
+
+    // Carrusel VIP con avance automático pausado al tocar o pasar con el mouse.
+    const vipCarousel = document.getElementById('vip-promos-carousel');
+    if (vipCarousel) {
+        let vipPaused = false;
+        vipCarousel.addEventListener('pointerdown', () => { vipPaused = true; });
+        vipCarousel.addEventListener('pointerup', () => { vipPaused = false; });
+        setInterval(() => {
+            if (vipPaused || document.hidden) return;
+            const maxScroll = vipCarousel.scrollWidth - vipCarousel.clientWidth;
+            if (maxScroll <= 0) return;
+            if (vipCarousel.scrollLeft >= maxScroll - 4) {
+                vipCarousel.scrollTo({ left: 0, behavior: 'smooth' });
+            } else {
+                vipCarousel.scrollBy({ left: 294, behavior: 'smooth' });
+            }
+        }, 3500);
+    }
+
     // --- DATOS DEL MENÚ ---
     // phoneWhatsApp es mutable: se actualiza desde Firebase si la secretaria lo cambia en el admin
     let phoneWhatsApp = "5493794299964";
@@ -1031,7 +1083,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 message += `⚠️ *RECUERDE ENVIARNOS EL COMPROBANTE DE LA TRANSFERENCIA PARA PROCESAR SU PEDIDO.*\n\n`;
             }
         }
-        message += `_¡Muchas gracias por elegirnos!_`;
+        message += `_¡Muchas gracias por elegirnos!_\n\n`;
+        message += `⭐ *Tu opinión nos ayuda a seguir creciendo:* \n`;
+        message += `https://maps.app.goo.gl/xa9dcDaG32M8LTRF8\n`;
+        message += `Comentanos tu experiencia con estrellas y una reseña en Google 👑`;
 
         const url = `https://wa.me/${phoneWhatsApp}?text=${encodeURIComponent(message)}`;
         window.open(url, '_blank');
